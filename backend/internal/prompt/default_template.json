@@ -1,0 +1,110 @@
+{
+  "brand": "Premium Vietnamese seafood brand photography for the Tran Vang store. Deep navy (#0E243D) and warm gold (#CF9C51) palette. Dark slate stone surfaces, crushed ice, a single soft key light from the upper right with a gentle rim light, subtle film grain, soft vignette. Editorial, cinematic, high-end restaurant mood. Photorealistic.",
+  "noText": "Absolutely no text, letters, numbers, logos, labels or watermarks anywhere in the image.",
+  "people": "If any person appears, they wear a plain navy uniform with no logo, text or print on it.",
+  "negative": "cartoon, illustration, CGI look, plastic texture, oversaturated colors, extra or missing claws and legs, deformed shells, duplicated animals, blurry subject, cluttered background",
+  "finish": {
+    "grain": 10,
+    "vignette": 0.32
+  },
+  "scenes": [
+    {
+      "name": "hero",
+      "prompt": "Hero shot at a 3/4 angle: the product centered on a dark slate board with crushed ice, shallow depth of field."
+    },
+    {
+      "name": "topdown",
+      "prompt": "Top-down flat lay on dark slate: the product arranged neatly in a fan shape, crushed ice and garnish only at the edges."
+    },
+    {
+      "name": "macro",
+      "prompt": "Macro close-up of the shell texture and natural patterns, very shallow depth of field, crisp detail on the subject."
+    }
+  ],
+  "layouts": [
+    {
+      "name": "hero_main",
+      "width": 1600,
+      "height": 1000,
+      "overlay": true,
+      "textZone": {
+        "x": 4,
+        "y": 10,
+        "w": 46,
+        "h": 80
+      },
+      "prompt": "Wide promotional banner. Keep the left 45% of the frame dark, calm, low-detail navy space reserved for headline text. Place the seafood arrangement on the right half, with flowing gold light streaks behind it."
+    },
+    {
+      "name": "hero_side",
+      "width": 800,
+      "height": 500,
+      "overlay": true,
+      "textZone": {
+        "x": 5,
+        "y": 12,
+        "w": 52,
+        "h": 76
+      },
+      "prompt": "Small promotional banner. Keep the left half of the frame dark, calm, low-detail navy space reserved for text. Put the main subject on the right half."
+    },
+    {
+      "name": "single_slider",
+      "width": 2400,
+      "height": 700,
+      "overlay": true,
+      "alsoShownAt": [
+        [
+          21,
+          9
+        ]
+      ],
+      "textZone": {
+        "x": 6,
+        "y": 12,
+        "w": 42,
+        "h": 76
+      },
+      "prompt": "Very wide panoramic banner. Keep the left 45% of the frame dark, calm, low-detail navy space reserved for text. Place the subject in the right-center area, not at the extreme right edge."
+    },
+    {
+      "name": "article_cover",
+      "width": 1600,
+      "height": 900,
+      "overlay": false,
+      "alsoShownAt": [
+        [
+          1,
+          1
+        ],
+        [
+          3,
+          1
+        ]
+      ],
+      "prompt": "Editorial cover photo. The main subject must sit entirely inside the central area of the frame (middle 55% of the width and middle 55% of the height); everything outside is soft atmospheric background."
+    }
+  ],
+  "checklists": {
+    "product": [
+      "Đúng số con",
+      "Phần bị che trong ảnh gốc vẽ đúng (đốt, chân, đuôi)",
+      "Đúng màu vỏ (sống, chưa chín)",
+      "Đúng hoa văn (đốm, vằn)",
+      "Đủ càng, chân, đúng tư thế",
+      "Không có chữ rác do AI vẽ"
+    ],
+    "banner": [
+      "Chữ đúng (giá, ngày, dấu tiếng Việt)",
+      "Chữ nằm trong safe zone",
+      "Logo rõ",
+      "Hải sản giống hàng thật (nếu có SKU)",
+      "Không có chữ rác do AI vẽ trên nền"
+    ],
+    "cover": [
+      "Chủ thể nằm trong vùng giữa (sống sót crop 1:1, 16:9, 3:1)",
+      "Hải sản giống hàng thật (nếu có SKU)",
+      "Không có chữ rác do AI vẽ"
+    ]
+  }
+}

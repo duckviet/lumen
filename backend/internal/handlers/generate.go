@@ -1,0 +1,315 @@
+package handlers
+
+import (
+	"fmt"
+	"net/http"
+	"slices"
+
+	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
+
+	"lumen/backend/internal/imagegen"
+	"lumen/backend/internal/prompt"
+	repository "lumen/backend/internal/repository/generated"
+)
+
+const productOutputEdge = imagegen.ProductOutputEdge
+
+type GenerateResult struct {
+	Queued        int     `json:"queued"`
+	Cached        int     `json:"cached"`
+	EstimateUSD   float64 `json:"estimateUsd"`
+	MonthSpentUSD float64 `json:"monthSpentUsd"`
+	BudgetUSD     float64 `json:"budgetUsd"`
+	Model         string  `json:"model"`
+}
+
+type plannedImage struct {
+	params repository.QueueGenerationParams
+	isNew  bool
+}
+
+// slot is one scene (product) or layout (banner) to generate, with its prompt and input photos.
+type slot struct {
+	name         string
+	prompt       string
+	keys, hashes []string // source photos in R2
+	outW, outH   int      // delivered size; the model size derives from it
+}
+
+// owner is what images are generated for: exactly one of productID / bannerID.
+type owner struct {
+	productID, bannerID *uuid.UUID
+	slots               []slot
+	defaultVariants     int
+}
+
+type generateInput struct {
+	Quality  string   `json:"quality"`
+	Variants int      `json:"variants"`
+	Scenes   []string `json:"scenes"` // products only
+}
+
+// planGeneration counts new vs cached images, checks the budget and queues the new ones.
+// resolve builds the owner's slots and writes its own error response.
+func (a *API) planGeneration(c *gin.Context, dryRun bool, resolve func(*gin.Context, generateInput, prompt.Template) (owner, bool)) {
+	var in generateInput
+	if err := c.ShouldBindJSON(&in); err != nil || (in.Quality != "draft" && in.Quality != "final") {
+		fail(c, http.StatusBadRequest, "invalid_input", "Chọn chất lượng nháp hoặc final")
+		return
+	}
+	if in.Variants < 0 || in.Variants > 10 {
+		fail(c, http.StatusBadRequest, "invalid_input", "Số biến thể từ 1 đến 10")
+		return
+	}
+	ctx, acc := c.Request.Context(), current(c)
+	settings, ok := a.loadSettings(c)
+	if !ok {
+		return
+	}
+	provider := a.Providers[settings.Provider]
+	if provider == nil {
+		fail(c, http.StatusBadRequest, "provider_unavailable", "Provider "+settings.Provider+" chưa có API key trên server")
+		return
+	}
+	tpl, version, err := a.currentTemplate(ctx, acc.WorkspaceID)
+	if err != nil {
+		internal(c, err)
+		return
+	}
+	o, ok := resolve(c, in, tpl)
+	if !ok {
+		return
+	}
+	if in.Variants == 0 {
+		in.Variants = o.defaultVariants
+	}
+	q := imagegen.Quality(in.Quality)
+	var plan []plannedImage
+	var keys []string
+	for _, s := range o.slots {
+		w, h := imagegen.GenSize(s.outW, s.outH, q)
+		for v := 1; v <= in.Variants; v++ {
+			key := imagegen.CacheKey(settings.Provider, settings.Model, s.prompt, s.hashes, q, w, h, v)
+			keys = append(keys, key)
+			plan = append(plan, plannedImage{params: repository.QueueGenerationParams{
+				WorkspaceID: acc.WorkspaceID, ProductID: o.productID, BannerID: o.bannerID, Scene: s.name, Variant: int32(v), Quality: in.Quality, //nolint:gosec // ≤ 10
+				Provider: settings.Provider, Model: settings.Model, Width: int32(w), Height: int32(h), //nolint:gosec // ≤ 2560
+				Prompt: s.prompt, TemplateVersion: version, InputKeys: s.keys, InputHashes: s.hashes,
+				CacheKey: key, EstimateUsd: provider.Estimate(settings.Model, q, w, h, len(s.keys)),
+			}})
+		}
+	}
+	existing, err := a.Q.FindGenerationsByKeys(ctx, repository.FindGenerationsByKeysParams{WorkspaceID: acc.WorkspaceID, Keys: keys})
+	if err != nil {
+		internal(c, err)
+		return
+	}
+	status := map[string]string{}
+	for _, e := range existing {
+		status[e.CacheKey] = e.Status
+	}
+	res := GenerateResult{BudgetUSD: settings.BudgetUSD, Model: settings.Model}
+	for i := range plan {
+		st, seen := status[plan[i].params.CacheKey]
+		plan[i].isNew = !seen || st == "failed" // failed images are retried
+		if plan[i].isNew {
+			res.Queued++
+			res.EstimateUSD += plan[i].params.EstimateUsd
+		} else {
+			res.Cached++
+		}
+	}
+	if res.MonthSpentUSD, err = a.Q.MonthSpend(ctx, acc.WorkspaceID); err != nil {
+		internal(c, err)
+		return
+	}
+	if dryRun || res.Queued == 0 {
+		c.JSON(http.StatusOK, res)
+		return
+	}
+	if res.MonthSpentUSD+res.EstimateUSD > settings.BudgetUSD {
+		fail(c, http.StatusConflict, "budget_exceeded", fmt.Sprintf(
+			"Vượt trần ngân sách: tháng này đã dùng $%.2f (gồm ảnh đang chờ) + ước tính $%.2f > $%.2f. Giảm số ảnh hoặc admin tăng trần trong Cài đặt.",
+			res.MonthSpentUSD, res.EstimateUSD, settings.BudgetUSD))
+		return
+	}
+	job, err := a.Q.CreateJob(ctx, repository.CreateJobParams{WorkspaceID: acc.WorkspaceID, CreatedBy: &acc.ID, ProductID: o.productID, BannerID: o.bannerID, Quality: in.Quality, EstimateUsd: res.EstimateUSD})
+	if err != nil {
+		internal(c, err)
+		return
+	}
+	for _, img := range plan {
+		if !img.isNew {
+			continue
+		}
+		img.params.JobID = job.ID
+		if _, err := a.Q.QueueGeneration(ctx, img.params); err != nil {
+			internal(c, err)
+			return
+		}
+	}
+	if a.Wake != nil {
+		a.Wake()
+	}
+	c.JSON(http.StatusAccepted, res)
+}
+
+// sourceFor returns the photo for scene, falling back to the product's "source" photo.
+func (a *API) sourceFor(c *gin.Context, productID uuid.UUID, scene string) (repository.GetSourceForGenerationRow, error) {
+	src, err := a.Q.GetSourceForGeneration(c.Request.Context(), repository.GetSourceForGenerationParams{ProductID: productID, Scene: scene})
+	if notFound(err) && scene != FallbackScene {
+		return a.Q.GetSourceForGeneration(c.Request.Context(), repository.GetSourceForGenerationParams{ProductID: productID, Scene: FallbackScene})
+	}
+	return src, err
+}
+
+func (a *API) resolveProduct(c *gin.Context, in generateInput, tpl prompt.Template) (owner, bool) {
+	p, ok := a.loadProduct(c)
+	if !ok {
+		return owner{}, false
+	}
+	scenes := in.Scenes
+	if len(scenes) == 0 {
+		scenes = p.Scenes
+	}
+	if len(scenes) == 0 {
+		fail(c, http.StatusBadRequest, "no_scene", "Sản phẩm chưa chọn scene nào")
+		return owner{}, false
+	}
+	o := owner{productID: &p.ID, defaultVariants: 2}
+	for _, scene := range scenes {
+		if !slices.Contains(p.Scenes, scene) {
+			fail(c, http.StatusBadRequest, "unknown_scene", fmt.Sprintf("Sản phẩm không có scene %q", scene))
+			return o, false
+		}
+		src, err := a.sourceFor(c, p.ID, scene)
+		if notFound(err) {
+			fail(c, http.StatusBadRequest, "missing_source", fmt.Sprintf("Scene %q chưa có ảnh gốc (và chưa có ảnh chung)", scene))
+			return o, false
+		}
+		if err != nil {
+			internal(c, err)
+			return o, false
+		}
+		text, err := tpl.ProductPrompt(prompt.Product{Name: p.Name, Subject: p.Subject, Locks: p.Locks, Accessories: p.Accessories}, scene)
+		if err != nil {
+			fail(c, http.StatusBadRequest, "unknown_scene", err.Error())
+			return o, false
+		}
+		o.slots = append(o.slots, slot{name: scene, prompt: text, keys: []string{src.Key}, hashes: []string{src.Sha256}, outW: productOutputEdge, outH: productOutputEdge})
+	}
+	return o, true
+}
+
+func (a *API) EstimateGeneration(c *gin.Context) { a.planGeneration(c, true, a.resolveProduct) }
+func (a *API) Generate(c *gin.Context)           { a.planGeneration(c, false, a.resolveProduct) }
+
+type Generation struct {
+	ID              string  `json:"id"`
+	Scene           string  `json:"scene"`
+	Variant         int32   `json:"variant"`
+	Quality         string  `json:"quality"`
+	Status          string  `json:"status"`
+	Error           string  `json:"error"`
+	URL             string  `json:"url"`
+	Model           string  `json:"model"`
+	Width           int32   `json:"width"`
+	Height          int32   `json:"height"`
+	Prompt          string  `json:"prompt"`
+	TemplateVersion int32   `json:"templateVersion"`
+	CostUSD         float64 `json:"costUsd"`
+	CreatedAt       string  `json:"createdAt"`
+	RenderURL       string  `json:"renderUrl"`
+	RenderError     string  `json:"renderError"`
+	RenderStale     bool    `json:"renderStale"` // made with a finish that differs from the current template
+}
+
+// listGenerations answers the images of one owner; renderStale compares each render with the
+// target the current template, layout and banner text would produce.
+func (a *API) listGenerations(c *gin.Context, ws uuid.UUID, rows []repository.Generation) {
+	ctx := c.Request.Context()
+	tpl, err := imagegen.LoadTemplate(ctx, a.Q, ws)
+	if err != nil {
+		internal(c, err)
+		return
+	}
+	labels := map[string]string{} // per scene/layout: same owner, same target
+	out := make([]Generation, len(rows))
+	for i, g := range rows {
+		label, ok := labels[g.Scene]
+		if !ok {
+			t, err := imagegen.TargetFor(ctx, a.Q, tpl, g)
+			if err == nil {
+				label = t.Label
+			}
+			labels[g.Scene] = label // empty when the layout is gone: everything shows stale
+		}
+		url, renderURL := "", ""
+		if g.OutputKey != "" {
+			url = a.publicURL(g.OutputKey)
+		}
+		if g.RenderKey != "" {
+			renderURL = a.publicURL(g.RenderKey)
+		}
+		out[i] = Generation{
+			ID: g.ID.String(), Scene: g.Scene, Variant: g.Variant, Quality: g.Quality, Status: g.Status, Error: g.Error,
+			URL: url, Model: g.Model, Width: g.Width, Height: g.Height, Prompt: g.Prompt, TemplateVersion: g.TemplateVersion,
+			CostUSD: g.CostUsd, CreatedAt: iso(g.CreatedAt),
+			RenderURL: renderURL, RenderError: g.RenderError, RenderStale: g.Status == "done" && g.RenderFinish != label,
+		}
+	}
+	c.JSON(http.StatusOK, out)
+}
+
+func (a *API) ListGenerations(c *gin.Context) {
+	p, ok := a.loadProduct(c)
+	if !ok {
+		return
+	}
+	rows, err := a.Q.ListProductGenerations(c.Request.Context(), repository.ListProductGenerationsParams{ProductID: &p.ID, WorkspaceID: p.WorkspaceID})
+	if err != nil {
+		internal(c, err)
+		return
+	}
+	a.listGenerations(c, p.WorkspaceID, rows)
+}
+
+// renderAll re-renders done images whose render is missing or stale. No provider call: free.
+func (a *API) renderAll(c *gin.Context, ws uuid.UUID, rows []repository.Generation) {
+	if a.Render == nil || a.Storage == nil {
+		fail(c, http.StatusServiceUnavailable, "render_unavailable", "Chưa cấu hình R2 hoặc renderer")
+		return
+	}
+	ctx := c.Request.Context()
+	tpl, err := imagegen.LoadTemplate(ctx, a.Q, ws)
+	if err != nil {
+		internal(c, err)
+		return
+	}
+	rendered, failed := 0, 0
+	for _, g := range rows {
+		if t, err := imagegen.TargetFor(ctx, a.Q, tpl, g); err == nil && g.RenderKey != "" && g.RenderFinish == t.Label {
+			continue
+		}
+		if err := a.Render(ctx, g, nil); err != nil {
+			failed++
+			continue
+		}
+		rendered++
+	}
+	c.JSON(http.StatusOK, gin.H{"rendered": rendered, "failed": failed})
+}
+
+func (a *API) RenderProduct(c *gin.Context) {
+	p, ok := a.loadProduct(c)
+	if !ok {
+		return
+	}
+	rows, err := a.Q.ListDoneGenerationsOfProduct(c.Request.Context(), repository.ListDoneGenerationsOfProductParams{ProductID: &p.ID, WorkspaceID: p.WorkspaceID})
+	if err != nil {
+		internal(c, err)
+		return
+	}
+	a.renderAll(c, p.WorkspaceID, rows)
+}

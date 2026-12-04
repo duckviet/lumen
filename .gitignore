@@ -1,0 +1,11 @@
+node_modules/
+.env
+# legacy CLI outputs
+legacy/runs/
+legacy/out/
+legacy/export/
+legacy/reviews.json
+# backend
+backend/bin/
+
+.impeccable/

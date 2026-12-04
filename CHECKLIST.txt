@@ -1,0 +1,148 @@
+LUMEN — CHECKLIST TRIỂN KHAI (MVP)
+Chốt qua grilling 2026-11-25. [x] = xong, [ ] = chưa.
+
+PHẠM VI
+- <~50 SKU, 1-2 người. Ảnh sản phẩm + banner (promotion, bìa bài viết) cho site Trần Vàng.
+- Repo riêng, TypeScript chạy bằng tsx. Không framework/DB/queue/auth.
+
+0. KHUNG REPO
+[x] git init + .gitignore (runs/ out/ export/ .env node_modules/)
+[x] package.json: openai, sharp, playwright, tsx, @fontsource (Be Vietnam Pro, Playfair Display, Dancing Script)
+[x] brand/: logo thật lấy từ site (daohaisan/frontend/public/icons)
+[x] template.json: brand · scenes{hero,topdown,macro} · layouts · negative · checklists
+[x] products.json (fidelity locks nhập tay) + products/{sku}/source.jpg
+[x] banners.json (layout, headline/subline/tagline/cta/note, products[] tuỳ chọn)
+
+1. PROVIDER
+[x] Interface ImageProvider { name, model, edit({images, prompt, quality: draft|final, size}) }
+[x] OpenAI mặc định (gpt-image-1 đã ngừng 23/10/2026 -> gpt-image-2.5-sunburst), PROVIDER/IMAGE_MODEL qua env
+[x] API key chỉ trong .env
+
+2. preview <id>
+[x] Ghép prompt theo thứ tự cố định: brand -> scene/layout -> "Keep X EXACTLY: locks" -> phụ kiện -> negative
+[x] In prompt cuối + kích thước gen + chi phí ước tính
+
+3. gen <id...> --draft|--final
+[x] Đã gọi API thật (tôm sú draft + final, 26/11)
+[x] Song song tối đa CONCURRENCY=5
+[x] Cache key = hash(provider+model+prompt+inputs+quality+size+variantIndex), trùng -> bỏ qua
+[x] runs/generations.jsonl = log + cache + sổ chi phí (cost thật từ usage)
+[x] Chặn trần ngân sách tháng (BUDGET_USD, mặc định 25) trước khi chạy
+[x] Mặc định 3 biến thể; draft = low (chỉ để chỉnh prompt), final = high (mới được duyệt)
+[x] AI không vẽ chữ/logo; người (nếu có) áo navy trơn không logo
+
+4. render <id...>
+[x] Sản phẩm: crop 1:1 -> 1200x1200
+[x] Banner: crop nền theo tỉ lệ layout -> Playwright overlay chữ + logo thật, gradient navy dưới vùng chữ, chữ nằm trong safeZone
+[x] article_cover: không chữ/logo, chủ thể ở vùng giữa sống sót crop 1:1, 16:9, 3:1
+[ ] Hiệu chỉnh lại đơn giá ước tính sau ~10 ảnh final (hiện final $0.05/1024², từ 1 lần chạy)
+[x] Grain + vignette (sharp) cho nền, xuất WebP
+[x] Render lại -> hash file đổi -> phải duyệt lại
+
+5. review
+[x] node:http + 1 trang HTML (thiết kế theo design-taste-frontend)
+[x] Gốc trái, biến thể phải; checklist theo loại; khung safeZone nét đứt + xem thử crop mobile
+[x] Phím A duyệt / R loại / ←→ chuyển; ghi reviews.json
+
+6. export
+[x] Chỉ ảnh approved (hash khớp) -> export/{sku}_{scene}_v{n}.webp | {banner}_{layout}_v{n}.webp
+
+7. TEST (node:test)
+[x] buildPrompt  [x] cacheKey  [x] chặn ngân sách  [x] safeZone/crop + gen size
+
+QUY TẮC ẢNH GỐC
+- Con hàng lộ trọn đầu tới đuôi, không bị tay/vật khác che (phần bị che AI phải tự vẽ, dễ sai).
+- Edit giữ nguyên góc máy của ảnh gốc: mỗi scene cần ảnh chụp đúng góc đó (products/{sku}/{scene}.jpg), không có thì dùng source.*.
+- Chỉ khai báo trong "scenes" những scene có ảnh đúng góc.
+
+CHECKLIST REVIEW
+- Sản phẩm: số con · phần bị che vẽ đúng · màu vỏ · hoa văn (đốm/vằn) · càng/chân/tư thế · không có chữ rác
+- Banner: chữ đúng (giá, ngày, dấu) · chữ trong safe zone · logo rõ · hải sản giống hàng thật (nếu có SKU) · không có chữ rác AI trên nền
+
+LAYOUT MVP (tỉ lệ lấy từ daohaisan/frontend promotion-renderer.tsx, article-*.tsx)
+- hero_main 16:10 (1600x1000) · hero_side 16:10 (800x500)
+- single_slider 24:7 (2400x700), mobile cắt thành 21:9
+- article_cover 16:9 (1600x900), hiển thị 1:1 / 16:9 / 3:1
+
+ĐỂ SAU
+- ΔE/OCR/mask tự động · 4 layout promotion còn lại · đẩy thẳng qua API media/promotion của site
+- upscale AI · SSE · auth · provider thứ 2 · hàng đóng gói có nhãn · tách nền
+- Luôn giữ ảnh chụp thật làm ảnh phụ trên trang sản phẩm (chính sách site, không phải code)
+
+
+══════════════════════════════════════════════════════════════════════
+V2 — WEB APP (chốt qua grilling 2026-11-26, chờ xác nhận trước khi code)
+══════════════════════════════════════════════════════════════════════
+
+KIẾN TRÚC
+- App riêng, copy convention daohaisan. Repo: lumen/backend (Go) · lumen/frontend (Next.js) · lumen/legacy (Node CLI, xoá khi Go ngang tính năng).
+- Backend: Go 1.26, Gin, pgx + sqlc, goose, OpenAPI spec-first (backend/openapi/openapi.yaml), CGO_ENABLED=0.
+- Frontend: Next.js 16, React 19, Tailwind v4, React Query, orval sinh client từ OpenAPI. Thiết kế audit bằng taste skill.
+- Next rewrite /api/* -> Go (cùng origin, cookie first-party). Go không public.
+- DB: Postgres (Render). Mọi bảng nghiệp vụ có workspace_id (UI hiện 1 workspace "Trần Vàng").
+- Deploy: Render, Docker, gói ~2GB RAM. Image backend có Chromium (chromedp) + cwebp (libwebp-tools).
+- Import 1 lần products.json / banners.json / template.json / runs/ / ảnh đã duyệt vào DB + R2.
+
+AUTH
+- Copy auth admin daohaisan (password, session cookie, rate limit). Không có trang đăng ký.
+- Role: editor (sản phẩm, banner, gen, render) · admin (+ duyệt, export, sửa template brand, settings, tài khoản).
+- Admin đầu tiên: go run ./cmd/admin create --email ...
+- Lưu người duyệt cho mỗi review.
+
+PROVIDER / MODEL
+- API key chỉ trong env server, không bao giờ ra frontend, không có ô nhập key trên web.
+- Danh sách provider + model khai báo trong config server; UI chỉ hiện provider có key.
+- Settings (admin): provider/model mặc định, trần ngân sách tháng, concurrency. Mỗi job lưu provider/model đã dùng.
+
+R2 (bucket "lumen", tạm PUBLIC qua CDN_BASE_URL r2.dev — rủi ro: ai có link đều xem được, r2.dev bị giới hạn tốc độ)
+  sources/{workspace}/{sku}/{scene}-{hash8}.{ext}
+  drafts/{workspace}/{sku}/{scene}/v{n}-{key8}.png          <- lifecycle R2: xoá prefix "drafts/" sau 30 ngày (cấu hình dashboard)
+  gen/{workspace}/{sku}/{scene}/v{n}-{key8}.png             ảnh final thô, giữ
+  renders/{workspace}/{sku}/{scene}/{quality}-v{n}-{hash8}.webp
+  exports/{workspace}/{sku}_{scene}_v{n}.webp               link cố định, duyệt lại thì ghi đè
+- Không ZIP, không đẩy lên shop.
+
+ẢNH
+- Upload tối đa 20MB, giữ nguyên bản gốc, kiểm tra magic bytes, thumbnail 512px.
+- Đầu vào: jpg/png/webp/gif/tiff (Go thuần). AVIF/HEIC bị từ chối, báo chuyển sang JPG/PNG.
+- Đầu ra: crop/grain/vignette bằng Go, encode WebP bằng cwebp.
+- Banner overlay: chromedp + layouts/overlay.html hiện tại, chạy tuần tự 1 Chromium.
+
+JOB
+- Bấm Gen -> tạo job trong Postgres (jobs, generations). Worker goroutine trong cùng process, giới hạn song song.
+- Frontend React Query poll 2s, ảnh xong tới đâu hiện tới đó. Không Redis, không SSE.
+- Restart server -> job dở chạy tiếp; cache key hash chống tính tiền lặp.
+- Chặn trần ngân sách trước khi tạo job; cost thật từ usage.
+
+DB (sqlc + goose)
+- workspaces · accounts · sessions
+- products (sku, name, subject, type, locks, accessories, scenes) · product_sources (ảnh gốc theo scene)
+- banners (layout, text, products)
+- templates · template_versions (mỗi lần lưu = version mới + ghi chú; job ghi template_version_id)
+- settings · jobs · generations · renders · reviews (hash file, checks, người duyệt)
+
+TEMPLATE EDITOR
+- Form theo khối: brand · scenes · layouts · negative · checklists · finish (không sửa JSON thô).
+- Xem trước prompt cuối với sản phẩm tự chọn. Lịch sử version: xem diff, khôi phục.
+
+TEST
+- Unit Go: buildPrompt, cacheKey, ngân sách, genSize, safeZone, grain/vignette, phân quyền.
+- Integration: Postgres + MinIO qua compose.test.yaml + Makefile (như daohaisan). Provider ảnh fake.
+
+THỨ TỰ LÀM (đủ tính năng, làm tuần tự, báo kiểm tra sau mỗi phần)
+[x] 1. Khung: backend (cmd/api, cmd/migrate, cmd/admin), migrations, OpenAPI, frontend Next + orval, compose dev/test, Makefile
+[x] 2. Auth + accounts + role
+[x] 3. Sản phẩm: CRUD + upload ảnh gốc theo scene lên R2
+[x] 4. Template editor + version + preview prompt; Settings provider/model/ngân sách
+[x] 5. Job gen draft/final + worker + lưới ảnh poll
+[x] 6. Render sản phẩm (Go: crop, grain, vignette, cwebp)
+[x] 7. Review (checklist, phím tắt, người duyệt) + export lên R2 exports/
+[~] 8. Import dữ liệu cũ: code xong (make import-legacy), CHƯA chạy thật vì token R2 lỗi 403. Bỏ qua lịch sử gen cũ; banner import ở bước 9
+[x] 9. Banner: CRUD, layout, overlay chromedp, safe zone, xem thử crop
+[x] 10. Gợi ý locks bằng AI vision (nháp, không tự lưu) — gpt-6-luna, SUGGEST_MODEL để đổi
+[ ] 11. Đồng bộ / import sản phẩm từ shop (GET /api/v1/products) — không đè locks đã sửa
+[ ] 12. Deploy Render (render.yaml, Dockerfile Chromium + cwebp), R2 lifecycle drafts/
+[x] 13. Audit thiết kế bằng taste skill: XONG (sidebar, tổng quan, login, danh sách).
+
+KHÔNG LÀM
+- Đẩy ảnh lên shop · ZIP · UI chuyển workspace / billing · SSE · Redis · AVIF/HEIC

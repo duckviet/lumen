@@ -1,0 +1,15 @@
+name: lumen-test
+# Integration tests: throwaway Postgres + MinIO (R2-compatible), no volumes.
+services:
+  postgres:
+    image: postgres:17.6-alpine
+    environment: { POSTGRES_USER: lumen, POSTGRES_PASSWORD: lumen, POSTGRES_DB: lumen_test }
+    ports: ["127.0.0.1:5434:5432"]
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U lumen"], interval: 2s, retries: 20 }
+  minio:
+    image: quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e
+    command: server /data
+    environment: { MINIO_ROOT_USER: lumen, MINIO_ROOT_PASSWORD: lumen-secret }
+    ports: ["127.0.0.1:9100:9000"]
+    tmpfs: [/data]

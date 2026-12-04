@@ -1,0 +1,824 @@
+openapi: 3.1.0
+info:
+  title: Lumen API
+  version: 0.1.0
+  description: Brand image generation (products, banners, review, export).
+servers:
+  - url: /
+paths:
+  /health/ready:
+    get:
+      operationId: getHealthReady
+      tags: [health]
+      summary: Readiness (database reachable)
+      responses:
+        "200":
+          description: Ready
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Status" }
+        "503":
+          description: Database unavailable
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Status" }
+  /api/v1/auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Sign in; sets the HttpOnly session cookie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
+      responses:
+        "200": { description: Signed in, content: { application/json: { schema: { $ref: "#/components/schemas/Account" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /api/v1/auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      responses:
+        "204": { description: Signed out }
+  /api/v1/auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      responses:
+        "200": { description: Current account, content: { application/json: { schema: { $ref: "#/components/schemas/Account" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+  /api/v1/auth/password:
+    post:
+      operationId: changePassword
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChangePasswordRequest" }
+      responses:
+        "204": { description: Changed; other sessions are signed out }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/accounts:
+    get:
+      operationId: listAccounts
+      tags: [accounts]
+      summary: Admin only
+      responses:
+        "200":
+          description: Accounts in the workspace
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Account" } }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createAccount
+      tags: [accounts]
+      summary: Admin only
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateAccountRequest" }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Account" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/accounts/{id}:
+    patch:
+      operationId: updateAccount
+      tags: [accounts]
+      summary: Admin only; setting password signs the account out everywhere
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateAccountRequest" }
+      responses:
+        "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/Account" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/products:
+    get:
+      operationId: listProducts
+      tags: [products]
+      responses:
+        "200":
+          description: Products with their source photos
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Product" } }
+    post:
+      operationId: createProduct
+      tags: [products]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProductInput" }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Product" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/products/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getProduct
+      tags: [products]
+      responses:
+        "200": { description: Product, content: { application/json: { schema: { $ref: "#/components/schemas/Product" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updateProduct
+      tags: [products]
+      summary: Replace editable fields (sku is fixed after creation and ignored)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProductInput" }
+      responses:
+        "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/Product" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteProduct
+      tags: [products]
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/products/{id}/sources/{scene}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - name: scene
+        in: path
+        required: true
+        description: Scene name, or "source" for the fallback photo used by every scene without its own
+        schema: { type: string, pattern: "^[a-z0-9_-]{1,40}$" }
+    put:
+      operationId: uploadSource
+      tags: [products]
+      summary: Upload the source photo for a scene (JPG, PNG, WebP, GIF, TIFF; max MAX_IMAGE_SIZE_BYTES)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "200": { description: Product with updated sources, content: { application/json: { schema: { $ref: "#/components/schemas/Product" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteSource
+      tags: [products]
+      responses:
+        "200": { description: Product with updated sources, content: { application/json: { schema: { $ref: "#/components/schemas/Product" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/template:
+    get:
+      operationId: getTemplate
+      tags: [template]
+      summary: Current template (version 0 = built-in default, never saved)
+      responses:
+        "200": { description: Current version, content: { application/json: { schema: { $ref: "#/components/schemas/TemplateVersion" } } } }
+    put:
+      operationId: saveTemplate
+      tags: [template]
+      summary: Admin only; appends a new version (restore = save an old body again)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { $ref: "#/components/schemas/Template" }
+                note: { type: string }
+      responses:
+        "200": { description: Saved version, content: { application/json: { schema: { $ref: "#/components/schemas/TemplateVersion" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/template/versions:
+    get:
+      operationId: listTemplateVersions
+      tags: [template]
+      responses:
+        "200":
+          description: Newest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/TemplateVersionSummary" } }
+  /api/v1/template/versions/{version}:
+    get:
+      operationId: getTemplateVersion
+      tags: [template]
+      parameters:
+        - { name: version, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200": { description: Version, content: { application/json: { schema: { $ref: "#/components/schemas/TemplateVersion" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/template/preview:
+    post:
+      operationId: previewPrompt
+      tags: [template]
+      summary: Final prompt for a product and scene, from an unsaved body when given
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [productId, scene]
+              properties:
+                body: { $ref: "#/components/schemas/Template" }
+                productId: { type: string, format: uuid }
+                scene: { type: string }
+      responses:
+        "200":
+          description: Prompt
+          content:
+            application/json:
+              schema: { type: object, required: [prompt], properties: { prompt: { type: string } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/settings:
+    get:
+      operationId: getSettings
+      tags: [settings]
+      responses:
+        "200": { description: Settings and available providers, content: { application/json: { schema: { $ref: "#/components/schemas/Settings" } } } }
+    put:
+      operationId: updateSettings
+      tags: [settings]
+      summary: Admin only
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SettingsInput" }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/Settings" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/products/{id}/generate/estimate:
+    post:
+      operationId: estimateGeneration
+      tags: [generate]
+      summary: Dry run; counts new vs cached images and estimates the cost, calls no provider
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GenerateRequest" }
+      responses:
+        "200": { description: Estimate, content: { application/json: { schema: { $ref: "#/components/schemas/GenerateResult" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/products/{id}/generate:
+    post:
+      operationId: generate
+      tags: [generate]
+      summary: Queue images (product scenes × variants); cached images are not generated again
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GenerateRequest" }
+      responses:
+        "200": { description: Nothing new to generate, content: { application/json: { schema: { $ref: "#/components/schemas/GenerateResult" } } } }
+        "202": { description: Queued, content: { application/json: { schema: { $ref: "#/components/schemas/GenerateResult" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/products/{id}/generations:
+    get:
+      operationId: listGenerations
+      tags: [generate]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: All images of the product, newest first per scene
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Generation" } }
+  /api/v1/products/{id}/render:
+    post:
+      operationId: renderProduct
+      tags: [generate]
+      summary: Re-render images whose render is missing or used an older finish (free, no provider call)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Counts
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [rendered, failed]
+                properties:
+                  rendered: { type: integer }
+                  failed: { type: integer }
+        "503": { $ref: "#/components/responses/Error" }
+  /api/v1/reviews:
+    get:
+      operationId: listReviewItems
+      tags: [review]
+      summary: Rendered final images with their review state
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [pending, approved, rejected, all] }
+      responses:
+        "200":
+          description: Items
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/ReviewItem" } }
+  /api/v1/generations/{id}/review:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      operationId: reviewGeneration
+      tags: [review]
+      summary: Admin only. Approving needs every product checklist item and exports the render to exports/
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [approved, rejected] }
+                checks: { type: array, items: { type: string } }
+      responses:
+        "204": { description: Saved }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteReview
+      tags: [review]
+      summary: Admin only. Back to pending; removes the exported file
+      responses:
+        "204": { description: Removed }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/banners:
+    get:
+      operationId: listBanners
+      tags: [banners]
+      responses:
+        "200":
+          description: Banners
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Banner" } }
+    post:
+      operationId: createBanner
+      tags: [banners]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BannerInput" }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Banner" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/banners/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getBanner
+      tags: [banners]
+      responses:
+        "200": { description: Banner, content: { application/json: { schema: { $ref: "#/components/schemas/Banner" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updateBanner
+      tags: [banners]
+      summary: Slug is fixed after creation. Text changes need no new images (re-render is free)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BannerInput" }
+      responses:
+        "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/Banner" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteBanner
+      tags: [banners]
+      responses:
+        "204": { description: Deleted }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/banners/{id}/generate/estimate:
+    post:
+      operationId: estimateBannerGeneration
+      tags: [banners]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GenerateRequest" }
+      responses:
+        "200": { description: Estimate, content: { application/json: { schema: { $ref: "#/components/schemas/GenerateResult" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/banners/{id}/generate:
+    post:
+      operationId: generateBanner
+      tags: [banners]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GenerateRequest" }
+      responses:
+        "200": { description: Nothing new, content: { application/json: { schema: { $ref: "#/components/schemas/GenerateResult" } } } }
+        "202": { description: Queued, content: { application/json: { schema: { $ref: "#/components/schemas/GenerateResult" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/banners/{id}/generations:
+    get:
+      operationId: listBannerGenerations
+      tags: [banners]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Images of the banner
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Generation" } }
+  /api/v1/banners/{id}/render:
+    post:
+      operationId: renderBanner
+      tags: [banners]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Counts
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [rendered, failed]
+                properties:
+                  rendered: { type: integer }
+                  failed: { type: integer }
+  /api/v1/products/{id}/suggest:
+    post:
+      operationId: suggestLocks
+      tags: [products]
+      summary: Draft subject, locks and scenes from the source photos with a vision model; nothing is saved
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Draft, content: { application/json: { schema: { $ref: "#/components/schemas/Suggestion" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /api/v1/usage:
+    get:
+      operationId: getUsage
+      tags: [settings]
+      summary: Spend this month (charged plus queued estimates) against the budget
+      responses:
+        "200":
+          description: Usage
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [monthSpentUsd, budgetUsd, model, activeGenerations, workspaceName]
+                properties:
+                  monthSpentUsd: { type: number }
+                  budgetUsd: { type: number }
+                  model: { type: string }
+                  activeGenerations: { type: integer, description: "Images queued or running" }
+                  workspaceName: { type: string }
+components:
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorBody" }
+  schemas:
+    ErrorBody:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+    Role:
+      type: string
+      enum: [editor, admin]
+    Account:
+      type: object
+      required: [id, email, displayName, role, disabled, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        displayName: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+        disabled: { type: boolean }
+        createdAt: { type: string, format: date-time }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string }
+        password: { type: string }
+    ChangePasswordRequest:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword: { type: string }
+        newPassword: { type: string, minLength: 12 }
+    CreateAccountRequest:
+      type: object
+      required: [email, displayName, role, password]
+      properties:
+        email: { type: string }
+        displayName: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+        password: { type: string, minLength: 12 }
+    UpdateAccountRequest:
+      type: object
+      properties:
+        displayName: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+        disabled: { type: boolean }
+        password: { type: string, minLength: 12 }
+    Status:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string }
+    Source:
+      type: object
+      required: [scene, url, thumbUrl, mime, width, height, bytes]
+      properties:
+        scene: { type: string }
+        url: { type: string }
+        thumbUrl: { type: string }
+        mime: { type: string }
+        width: { type: integer }
+        height: { type: integer }
+        bytes: { type: integer }
+    ProductInput:
+      type: object
+      required: [name]
+      properties:
+        sku: { type: string, description: "lowercase slug; only used on create" }
+        name: { type: string }
+        subject: { type: string, description: "English noun phrase for prompts, e.g. live mud crabs" }
+        type: { type: string }
+        locks: { type: array, items: { type: string } }
+        accessories: { type: string }
+        scenes: { type: array, items: { type: string } }
+    Product:
+      type: object
+      required: [id, sku, name, subject, type, locks, accessories, scenes, sources, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        sku: { type: string }
+        name: { type: string }
+        subject: { type: string }
+        type: { type: string }
+        locks: { type: array, items: { type: string } }
+        accessories: { type: string }
+        scenes: { type: array, items: { type: string } }
+        sources: { type: array, items: { $ref: "#/components/schemas/Source" } }
+        updatedAt: { type: string, format: date-time }
+    Box:
+      type: object
+      required: [x, y, w, h]
+      description: Percent of the frame
+      properties:
+        x: { type: number }
+        y: { type: number }
+        w: { type: number }
+        h: { type: number }
+    Scene:
+      type: object
+      required: [name, prompt]
+      properties:
+        name: { type: string }
+        prompt: { type: string }
+    Layout:
+      type: object
+      required: [name, width, height, overlay, prompt]
+      properties:
+        name: { type: string }
+        width: { type: integer }
+        height: { type: integer }
+        overlay: { type: boolean, description: "true = text and logo are drawn over the image" }
+        prompt: { type: string }
+        textZone: { $ref: "#/components/schemas/Box" }
+        alsoShownAt:
+          type: array
+          description: Other aspect ratios the same image is cropped to, e.g. [[21, 9]]
+          items: { type: array, items: { type: integer }, minItems: 2, maxItems: 2 }
+    Template:
+      type: object
+      required: [brand, noText, people, negative, finish, scenes, layouts, checklists]
+      properties:
+        brand: { type: string }
+        noText: { type: string }
+        people: { type: string }
+        negative: { type: string }
+        finish:
+          type: object
+          required: [grain, vignette]
+          properties:
+            grain: { type: number }
+            vignette: { type: number }
+        scenes: { type: array, items: { $ref: "#/components/schemas/Scene" } }
+        layouts: { type: array, items: { $ref: "#/components/schemas/Layout" } }
+        checklists:
+          type: object
+          required: [product, banner, cover]
+          properties:
+            product: { type: array, items: { type: string } }
+            banner: { type: array, items: { type: string } }
+            cover: { type: array, items: { type: string } }
+    TemplateVersion:
+      type: object
+      required: [version, body, note]
+      properties:
+        version: { type: integer }
+        body: { $ref: "#/components/schemas/Template" }
+        note: { type: string }
+        createdAt: { type: string, format: date-time }
+    TemplateVersionSummary:
+      type: object
+      required: [version, note, author, createdAt]
+      properties:
+        version: { type: integer }
+        note: { type: string }
+        author: { type: string }
+        createdAt: { type: string, format: date-time }
+    ModelOption:
+      type: object
+      required: [id, label]
+      properties:
+        id: { type: string }
+        label: { type: string }
+    ProviderOption:
+      type: object
+      required: [name, label, models, configured]
+      properties:
+        name: { type: string }
+        label: { type: string }
+        models: { type: array, items: { $ref: "#/components/schemas/ModelOption" } }
+        configured: { type: boolean, description: "API key present on the server" }
+    SettingsInput:
+      type: object
+      required: [provider, model, budgetUsd, concurrency]
+      properties:
+        provider: { type: string }
+        model: { type: string }
+        budgetUsd: { type: number, minimum: 0 }
+        concurrency: { type: integer, minimum: 1, maximum: 10 }
+    Settings:
+      allOf:
+        - $ref: "#/components/schemas/SettingsInput"
+        - type: object
+          required: [providers]
+          properties:
+            providers: { type: array, items: { $ref: "#/components/schemas/ProviderOption" } }
+    Quality:
+      type: string
+      enum: [draft, final]
+    GenerateRequest:
+      type: object
+      required: [quality]
+      properties:
+        quality: { $ref: "#/components/schemas/Quality" }
+        variants: { type: integer, minimum: 1, maximum: 10, default: 2 }
+        scenes: { type: array, items: { type: string }, description: "Default: all scenes of the product" }
+    GenerateResult:
+      type: object
+      required: [queued, cached, estimateUsd, monthSpentUsd, budgetUsd, model]
+      properties:
+        queued: { type: integer }
+        cached: { type: integer }
+        estimateUsd: { type: number }
+        monthSpentUsd: { type: number, description: "Charged this month plus estimates still in the queue" }
+        budgetUsd: { type: number }
+        model: { type: string }
+    Generation:
+      type: object
+      required: [id, scene, variant, quality, status, error, url, model, width, height, prompt, templateVersion, costUsd, createdAt, renderUrl, renderError, renderStale]
+      properties:
+        id: { type: string, format: uuid }
+        scene: { type: string }
+        variant: { type: integer }
+        quality: { $ref: "#/components/schemas/Quality" }
+        status: { type: string, enum: [queued, running, done, failed] }
+        error: { type: string }
+        url: { type: string }
+        model: { type: string }
+        width: { type: integer }
+        height: { type: integer }
+        prompt: { type: string }
+        templateVersion: { type: integer }
+        costUsd: { type: number }
+        createdAt: { type: string, format: date-time }
+        renderUrl: { type: string, description: "Deliverable WebP (crop + grain + vignette); empty until rendered" }
+        renderError: { type: string }
+        renderStale: { type: boolean, description: "Rendered with a finish that differs from the current template" }
+    ReviewItem:
+      type: object
+      required: [generationId, ownerId, kind, title, slug, checklist, width, height, alsoShownAt, scene, variant, renderUrl, rawUrl, sourceUrl, sourceFullUrl, prompt, model, costUsd, createdAt, status, checks, reviewer, reviewedAt, exportUrl]
+      properties:
+        generationId: { type: string, format: uuid }
+        ownerId: { type: string, format: uuid, description: "Product or banner id" }
+        kind: { type: string, enum: [product, banner, cover] }
+        title: { type: string }
+        slug: { type: string }
+        checklist: { type: array, items: { type: string } }
+        width: { type: integer }
+        height: { type: integer }
+        alsoShownAt: { type: array, items: { type: array, items: { type: integer } } }
+        safeZone: { $ref: "#/components/schemas/Box" }
+        scene: { type: string, description: "Scene (product) or layout (banner)" }
+        variant: { type: integer }
+        renderUrl: { type: string }
+        rawUrl: { type: string }
+        sourceUrl: { type: string, description: "Thumbnail of the source photo used for this scene" }
+        sourceFullUrl: { type: string, description: "Full-size source photo" }
+        prompt: { type: string }
+        model: { type: string }
+        costUsd: { type: number }
+        createdAt: { type: string, format: date-time }
+        status: { type: string, enum: [pending, approved, rejected], description: "pending also when the render changed after review" }
+        checks: { type: array, items: { type: string } }
+        reviewer: { type: string }
+        reviewedAt: { type: string }
+        exportUrl: { type: string, description: "Public link of the exported file (approved only)" }
+    BannerText:
+      type: object
+      properties:
+        tagline: { type: string }
+        headline: { type: string }
+        subline: { type: string }
+        cta: { type: string }
+        note: { type: string }
+    BannerInput:
+      type: object
+      required: [title, layout]
+      properties:
+        slug: { type: string, description: "lowercase slug; only used on create" }
+        title: { type: string }
+        layout: { type: string }
+        scene: { type: string, description: "What the image shows; English works best" }
+        productIds: { type: array, items: { type: string, format: uuid }, maxItems: 4 }
+        text: { $ref: "#/components/schemas/BannerText" }
+    Banner:
+      type: object
+      required: [id, slug, title, layout, scene, productIds, text, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        slug: { type: string }
+        title: { type: string }
+        layout: { type: string }
+        scene: { type: string }
+        productIds: { type: array, items: { type: string, format: uuid } }
+        text: { $ref: "#/components/schemas/BannerText" }
+        updatedAt: { type: string, format: date-time }
+    Suggestion:
+      type: object
+      required: [subject, locks, scenes, warnings]
+      properties:
+        subject: { type: string }
+        locks: { type: array, items: { type: string } }
+        scenes: { type: array, items: { type: string } }
+        warnings: { type: array, items: { type: string }, description: "Problems with the source photos, in Vietnamese" }
