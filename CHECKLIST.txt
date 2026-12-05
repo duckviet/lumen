@@ -80,7 +80,7 @@ KIẾN TRÚC
 - Frontend: Next.js 16, React 19, Tailwind v4, React Query, orval sinh client từ OpenAPI. Thiết kế audit bằng taste skill.
 - Next rewrite /api/* -> Go (cùng origin, cookie first-party). Go không public.
 - DB: Postgres (Render). Mọi bảng nghiệp vụ có workspace_id (UI hiện 1 workspace "Trần Vàng").
-- Deploy: Render, Docker, gói ~2GB RAM. Image backend có Chromium (chromedp) + cwebp (libwebp-tools).
+- Deploy: Render, Docker (backend/Dockerfile). Image backend chỉ cần cwebp (libwebp-tools); overlay vẽ bằng Go thuần, không còn Chromium.
 - Import 1 lần products.json / banners.json / template.json / runs/ / ảnh đã duyệt vào DB + R2.
 
 AUTH
@@ -106,7 +106,7 @@ R2 (bucket "lumen", tạm PUBLIC qua CDN_BASE_URL r2.dev — rủi ro: ai có li
 - Upload tối đa 20MB, giữ nguyên bản gốc, kiểm tra magic bytes, thumbnail 512px.
 - Đầu vào: jpg/png/webp/gif/tiff (Go thuần). AVIF/HEIC bị từ chối, báo chuyển sang JPG/PNG.
 - Đầu ra: crop/grain/vignette bằng Go, encode WebP bằng cwebp.
-- Banner overlay: chromedp + layouts/overlay.html hiện tại, chạy tuần tự 1 Chromium.
+- Banner overlay: Go thuần (x/image + font TTF nhúng), mô phỏng layout của layouts/overlay.html cũ.
 
 JOB
 - Bấm Gen -> tạo job trong Postgres (jobs, generations). Worker goroutine trong cùng process, giới hạn song song.
@@ -138,10 +138,10 @@ THỨ TỰ LÀM (đủ tính năng, làm tuần tự, báo kiểm tra sau mỗi 
 [x] 6. Render sản phẩm (Go: crop, grain, vignette, cwebp)
 [x] 7. Review (checklist, phím tắt, người duyệt) + export lên R2 exports/
 [~] 8. Import dữ liệu cũ: code xong (make import-legacy), CHƯA chạy thật vì token R2 lỗi 403. Bỏ qua lịch sử gen cũ; banner import ở bước 9
-[x] 9. Banner: CRUD, layout, overlay chromedp, safe zone, xem thử crop
+[x] 9. Banner: CRUD, layout, overlay Go thuần, safe zone, xem thử crop
 [x] 10. Gợi ý locks bằng AI vision (nháp, không tự lưu) — gpt-6-luna, SUGGEST_MODEL để đổi
 [ ] 11. Đồng bộ / import sản phẩm từ shop (GET /api/v1/products) — không đè locks đã sửa
-[ ] 12. Deploy Render (render.yaml, Dockerfile Chromium + cwebp), R2 lifecycle drafts/
+[ ] 12. Deploy Render (Dockerfile cwebp), R2 lifecycle drafts/
 [x] 13. Audit thiết kế bằng taste skill: XONG (sidebar, tổng quan, login, danh sách).
 
 KHÔNG LÀM

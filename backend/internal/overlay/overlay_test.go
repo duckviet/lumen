@@ -5,8 +5,6 @@ import (
 	"image"
 	"image/color"
 	"math"
-	"os"
-	"os/exec"
 	"strings"
 	"testing"
 
@@ -33,41 +31,30 @@ func TestIntersectAndScrim(t *testing.T) {
 	if got := Intersect(prompt.Box{X: 6, Y: 12, W: 42, H: 76}, prompt.Box{X: 16, W: 68, H: 100}); got != (prompt.Box{X: 16, Y: 12, W: 32, H: 76}) {
 		t.Fatalf("intersect %+v", got)
 	}
-	if s := Scrim(prompt.Box{X: 4, W: 46}); !strings.HasPrefix(s, "linear-gradient(to right") {
-		t.Fatalf("left text: %s", s)
+	left := prompt.Box{X: 4, W: 46} // edge 50: 0.88 at 0%, 0.6 at 35%, 0 from 68%
+	if !near(scrimAlpha(left, 0), 0.88) || !near(scrimAlpha(left, 35), 0.6) || scrimAlpha(left, 68) != 0 || scrimAlpha(left, 99) != 0 {
+		t.Fatalf("left text scrim: %v %v %v", scrimAlpha(left, 0), scrimAlpha(left, 35), scrimAlpha(left, 68))
 	}
-	if s := Scrim(prompt.Box{X: 60, W: 36}); !strings.HasPrefix(s, "linear-gradient(to left") {
-		t.Fatalf("right text: %s", s)
+	right := prompt.Box{X: 60, W: 36} // mirrored: dark on the right
+	if !near(scrimAlpha(right, 100), 0.88) || scrimAlpha(right, 5) != 0 {
+		t.Fatalf("right text scrim: %v %v", scrimAlpha(right, 100), scrimAlpha(right, 5))
 	}
-	if s := Scrim(prompt.Box{X: 30, W: 40}); strings.Contains(s, "gradient") {
-		t.Fatalf("centred text: %s", s)
-	}
-}
-
-func TestHTMLEscapesAndFillsEverything(t *testing.T) {
-	h := HTML("bg.png", prompt.Box{X: 5, Y: 10, W: 40, H: 80}, Text{Headline: `Giảm <b>20%</b> "hôm nay"`, CTA: "Mua ngay"})
-	if strings.Contains(h, "{{") || strings.Contains(h, "<b>20%") || !strings.Contains(h, "Giảm &lt;b&gt;20%&lt;/b&gt;") {
-		t.Fatal("placeholders left or text not escaped")
-	}
-	if strings.Count(h, "@font-face") != 8 || !strings.Contains(h, "<svg") {
-		t.Fatal("fonts or logo missing")
+	if c := (prompt.Box{X: 30, W: 40}); scrimAlpha(c, 0) != 0.45 || scrimAlpha(c, 100) != 0.45 {
+		t.Fatal("centred text should get a flat scrim")
 	}
 }
 
-func chrome(t *testing.T) {
-	if os.Getenv("CHROME_PATH") != "" {
-		return
+func TestWrapAndBalance(t *testing.T) {
+	width := func(s string) float64 { return float64(len(s)) } // 1px per byte
+	if got := wrap([]string{"aaa", "bb", "cccc"}, 6, width); strings.Join(got, "|") != "aaa bb|cccc" {
+		t.Fatalf("greedy %q", got)
 	}
-	for _, name := range []string{"chromium", "chromium-browser", "google-chrome"} {
-		if _, err := exec.LookPath(name); err == nil {
-			return
-		}
+	if got := wrap([]string{"toolongword", "x"}, 4, width); strings.Join(got, "|") != "toolongword|x" {
+		t.Fatalf("overflowing word %q", got)
 	}
-	t.Skip("no Chromium: set CHROME_PATH")
 }
 
 func TestRenderDrawsTextInZoneOnly(t *testing.T) {
-	chrome(t)
 	bg := image.NewRGBA(image.Rect(0, 0, 800, 500))
 	for i := range bg.Pix {
 		bg.Pix[i] = 255 // white
@@ -85,5 +72,16 @@ func TestRenderDrawsTextInZoneOnly(t *testing.T) {
 	}
 	if lum(out.At(10, 250)) > 120 {
 		t.Fatalf("left edge should be darkened by the navy scrim: %d", lum(out.At(10, 250)))
+	}
+	gold := 0 // headline is gold-light (#ebd0a0) on navy
+	for y := 0; y < 500; y++ {
+		for x := 40; x < 460; x++ {
+			if r, g, b, _ := out.At(x, y).RGBA(); r>>8 > 200 && g>>8 > 170 && b>>8 < 180 {
+				gold++
+			}
+		}
+	}
+	if gold < 500 {
+		t.Fatalf("headline not drawn: %d gold pixels", gold)
 	}
 }

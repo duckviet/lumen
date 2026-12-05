@@ -31,7 +31,7 @@ test-backend:
 test-image:          ## Go + cwebp + Chromium, built once and cached
 	docker build -q -t lumen-test-go -f backend/Dockerfile.test backend >/dev/null
 
-test-integration: test-image  ## all Go tests against throwaway Postgres + MinIO, with cwebp + Chromium (like production)
+test-integration: test-image  ## all Go tests against throwaway Postgres + MinIO, with cwebp (like production)
 	docker compose -f compose.test.yaml up -d --wait
 	cd backend && go run ./cmd/migrate -database-url "$(TEST_DB)"
 	docker run --rm --network host -v "$(CURDIR)/backend:/src" -v "$(HOME)/go/pkg/mod:/go/pkg/mod" -w /src \
