@@ -68,6 +68,7 @@ type Generation struct {
 	RenderError     string
 	RenderedAt      *time.Time
 	BannerID        *uuid.UUID
+	Inputs          json.RawMessage
 }
 
 type Job struct {

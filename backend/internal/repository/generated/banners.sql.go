@@ -99,7 +99,7 @@ func (q *Queries) GetBanner(ctx context.Context, arg GetBannerParams) (Banner, e
 }
 
 const listBannerGenerations = `-- name: ListBannerGenerations :many
-SELECT id, workspace_id, job_id, product_id, scene, variant, quality, provider, model, width, height, prompt, template_version, input_keys, input_hashes, cache_key, status, error, attempts, output_key, estimate_usd, cost_usd, cost_estimated, created_at, started_at, finished_at, render_key, render_sha256, render_finish, render_error, rendered_at, banner_id FROM generations
+SELECT id, workspace_id, job_id, product_id, scene, variant, quality, provider, model, width, height, prompt, template_version, input_keys, input_hashes, cache_key, status, error, attempts, output_key, estimate_usd, cost_usd, cost_estimated, created_at, started_at, finished_at, render_key, render_sha256, render_finish, render_error, rendered_at, banner_id, inputs FROM generations
 WHERE banner_id = $1 AND workspace_id = $2
 ORDER BY scene, quality DESC, date_trunc('second', created_at) DESC, variant
 `
@@ -151,6 +151,7 @@ func (q *Queries) ListBannerGenerations(ctx context.Context, arg ListBannerGener
 			&i.RenderError,
 			&i.RenderedAt,
 			&i.BannerID,
+			&i.Inputs,
 		); err != nil {
 			return nil, err
 		}
@@ -198,7 +199,7 @@ func (q *Queries) ListBanners(ctx context.Context, workspaceID uuid.UUID) ([]Ban
 }
 
 const listDoneGenerationsOfBanner = `-- name: ListDoneGenerationsOfBanner :many
-SELECT id, workspace_id, job_id, product_id, scene, variant, quality, provider, model, width, height, prompt, template_version, input_keys, input_hashes, cache_key, status, error, attempts, output_key, estimate_usd, cost_usd, cost_estimated, created_at, started_at, finished_at, render_key, render_sha256, render_finish, render_error, rendered_at, banner_id FROM generations WHERE banner_id = $1 AND workspace_id = $2 AND status = 'done' ORDER BY created_at
+SELECT id, workspace_id, job_id, product_id, scene, variant, quality, provider, model, width, height, prompt, template_version, input_keys, input_hashes, cache_key, status, error, attempts, output_key, estimate_usd, cost_usd, cost_estimated, created_at, started_at, finished_at, render_key, render_sha256, render_finish, render_error, rendered_at, banner_id, inputs FROM generations WHERE banner_id = $1 AND workspace_id = $2 AND status = 'done' ORDER BY created_at
 `
 
 type ListDoneGenerationsOfBannerParams struct {
@@ -248,6 +249,7 @@ func (q *Queries) ListDoneGenerationsOfBanner(ctx context.Context, arg ListDoneG
 			&i.RenderError,
 			&i.RenderedAt,
 			&i.BannerID,
+			&i.Inputs,
 		); err != nil {
 			return nil, err
 		}

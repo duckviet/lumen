@@ -5,6 +5,7 @@
  * Brand image generation (products, banners, review, export).
  * OpenAPI spec version: 0.1.0
  */
+import type { GenerationInputs } from "./generationInputs";
 import type { GenerationStatus } from "./generationStatus";
 import type { Quality } from "./quality";
 
@@ -28,4 +29,5 @@ export interface Generation {
   renderError: string;
   /** Rendered with a finish that differs from the current template */
   renderStale: boolean;
+  inputs?: GenerationInputs;
 }

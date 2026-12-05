@@ -757,6 +757,22 @@ components:
         renderUrl: { type: string, description: "Deliverable WebP (crop + grain + vignette); empty until rendered" }
         renderError: { type: string }
         renderStale: { type: boolean, description: "Rendered with a finish that differs from the current template" }
+        inputs: { $ref: "#/components/schemas/GenerationInputs" }
+    GenerationInputs:
+      type: object
+      description: "The product form (name..scenes) or banner form (title..text) when the image was queued; absent for older images"
+      properties:
+        name: { type: string }
+        subject: { type: string }
+        type: { type: string }
+        locks: { type: array, items: { type: string } }
+        accessories: { type: string }
+        scenes: { type: array, items: { type: string } }
+        title: { type: string }
+        layout: { type: string }
+        scene: { type: string }
+        productIds: { type: array, items: { type: string, format: uuid } }
+        text: { $ref: "#/components/schemas/BannerText" }
     ReviewItem:
       type: object
       required: [generationId, ownerId, kind, title, slug, checklist, width, height, alsoShownAt, scene, variant, renderUrl, rawUrl, sourceUrl, sourceFullUrl, prompt, model, costUsd, createdAt, status, checks, reviewer, reviewedAt, exportUrl]

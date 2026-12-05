@@ -7,6 +7,7 @@ package repository
 
 import (
 	"context"
+	"encoding/json"
 
 	"github.com/google/uuid"
 )
@@ -24,7 +25,7 @@ WHERE g.id = (
     FOR UPDATE OF q SKIP LOCKED
     LIMIT 1
 )
-RETURNING g.id, g.workspace_id, g.job_id, g.product_id, g.scene, g.variant, g.quality, g.provider, g.model, g.width, g.height, g.prompt, g.template_version, g.input_keys, g.input_hashes, g.cache_key, g.status, g.error, g.attempts, g.output_key, g.estimate_usd, g.cost_usd, g.cost_estimated, g.created_at, g.started_at, g.finished_at, g.render_key, g.render_sha256, g.render_finish, g.render_error, g.rendered_at, g.banner_id
+RETURNING g.id, g.workspace_id, g.job_id, g.product_id, g.scene, g.variant, g.quality, g.provider, g.model, g.width, g.height, g.prompt, g.template_version, g.input_keys, g.input_hashes, g.cache_key, g.status, g.error, g.attempts, g.output_key, g.estimate_usd, g.cost_usd, g.cost_estimated, g.created_at, g.started_at, g.finished_at, g.render_key, g.render_sha256, g.render_finish, g.render_error, g.rendered_at, g.banner_id, g.inputs
 `
 
 // Next queued image whose workspace is below its concurrency limit.
@@ -64,6 +65,7 @@ func (q *Queries) ClaimGeneration(ctx context.Context) (Generation, error) {
 		&i.RenderError,
 		&i.RenderedAt,
 		&i.BannerID,
+		&i.Inputs,
 	)
 	return i, err
 }
@@ -211,7 +213,7 @@ func (q *Queries) GetSourceForGeneration(ctx context.Context, arg GetSourceForGe
 }
 
 const listDoneGenerationsOfProduct = `-- name: ListDoneGenerationsOfProduct :many
-SELECT id, workspace_id, job_id, product_id, scene, variant, quality, provider, model, width, height, prompt, template_version, input_keys, input_hashes, cache_key, status, error, attempts, output_key, estimate_usd, cost_usd, cost_estimated, created_at, started_at, finished_at, render_key, render_sha256, render_finish, render_error, rendered_at, banner_id FROM generations WHERE product_id = $1 AND workspace_id = $2 AND status = 'done' ORDER BY created_at
+SELECT id, workspace_id, job_id, product_id, scene, variant, quality, provider, model, width, height, prompt, template_version, input_keys, input_hashes, cache_key, status, error, attempts, output_key, estimate_usd, cost_usd, cost_estimated, created_at, started_at, finished_at, render_key, render_sha256, render_finish, render_error, rendered_at, banner_id, inputs FROM generations WHERE product_id = $1 AND workspace_id = $2 AND status = 'done' ORDER BY created_at
 `
 
 type ListDoneGenerationsOfProductParams struct {
@@ -261,6 +263,7 @@ func (q *Queries) ListDoneGenerationsOfProduct(ctx context.Context, arg ListDone
 			&i.RenderError,
 			&i.RenderedAt,
 			&i.BannerID,
+			&i.Inputs,
 		); err != nil {
 			return nil, err
 		}
@@ -273,7 +276,7 @@ func (q *Queries) ListDoneGenerationsOfProduct(ctx context.Context, arg ListDone
 }
 
 const listProductGenerations = `-- name: ListProductGenerations :many
-SELECT id, workspace_id, job_id, product_id, scene, variant, quality, provider, model, width, height, prompt, template_version, input_keys, input_hashes, cache_key, status, error, attempts, output_key, estimate_usd, cost_usd, cost_estimated, created_at, started_at, finished_at, render_key, render_sha256, render_finish, render_error, rendered_at, banner_id FROM generations
+SELECT id, workspace_id, job_id, product_id, scene, variant, quality, provider, model, width, height, prompt, template_version, input_keys, input_hashes, cache_key, status, error, attempts, output_key, estimate_usd, cost_usd, cost_estimated, created_at, started_at, finished_at, render_key, render_sha256, render_finish, render_error, rendered_at, banner_id, inputs FROM generations
 WHERE product_id = $1 AND workspace_id = $2
 ORDER BY scene, quality DESC, date_trunc('second', created_at) DESC, variant
 `
@@ -325,6 +328,7 @@ func (q *Queries) ListProductGenerations(ctx context.Context, arg ListProductGen
 			&i.RenderError,
 			&i.RenderedAt,
 			&i.BannerID,
+			&i.Inputs,
 		); err != nil {
 			return nil, err
 		}
@@ -352,10 +356,11 @@ func (q *Queries) MonthSpend(ctx context.Context, workspaceID uuid.UUID) (float6
 
 const queueGeneration = `-- name: QueueGeneration :execrows
 INSERT INTO generations (workspace_id, job_id, product_id, banner_id, scene, variant, quality, provider, model, width, height,
-                         prompt, template_version, input_keys, input_hashes, cache_key, estimate_usd)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+                         prompt, template_version, input_keys, input_hashes, cache_key, estimate_usd, inputs)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
 ON CONFLICT (workspace_id, cache_key) DO UPDATE
-SET status = 'queued', error = '', job_id = excluded.job_id, created_at = now(), started_at = NULL, finished_at = NULL
+SET status = 'queued', error = '', job_id = excluded.job_id, created_at = now(), started_at = NULL, finished_at = NULL,
+    inputs = excluded.inputs
 WHERE generations.status = 'failed'
 `
 
@@ -377,6 +382,7 @@ type QueueGenerationParams struct {
 	InputHashes     []string
 	CacheKey        string
 	EstimateUsd     float64
+	Inputs          json.RawMessage
 }
 
 // New key: insert. Failed key: retry under this job. Queued/running/done key: leave untouched.
@@ -399,6 +405,7 @@ func (q *Queries) QueueGeneration(ctx context.Context, arg QueueGenerationParams
 		arg.InputHashes,
 		arg.CacheKey,
 		arg.EstimateUsd,
+		arg.Inputs,
 	)
 	if err != nil {
 		return 0, err

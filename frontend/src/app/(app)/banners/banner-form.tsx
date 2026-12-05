@@ -5,7 +5,7 @@ import { useGetTemplate, useListProducts } from "@/shared/api/generated/api";
 import type { BannerInput, BannerText, Layout } from "@/shared/api/generated/model";
 import { Alert, Button, Field, Select, TextArea, errorMessage } from "@/shared/ui/ui";
 
-const TEXT_FIELDS: [keyof BannerText, string, string][] = [
+export const TEXT_FIELDS: [keyof BannerText, string, string][] = [
   ["tagline", "Tagline (chữ viết tay)", "Hải sản tử tế cho bữa ăn tử tế"],
   ["headline", "Tiêu đề", "Khai trương cửa hàng"],
   ["subline", "Dòng phụ", "Giảm 20% từ 20/11 - 20/12"],

@@ -73,7 +73,7 @@ func (a *API) publicURL(key string) string {
 }
 
 type productInput struct {
-	SKU         string   `json:"sku"`
+	SKU         string   `json:"sku,omitempty"`
 	Name        string   `json:"name"`
 	Subject     string   `json:"subject"`
 	Type        string   `json:"type"`

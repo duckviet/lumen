@@ -80,6 +80,9 @@ func TestGenerationQueue(t *testing.T) {
 	if code, res := gen(map[string]any{"quality": "draft"}); code != 202 || res["queued"].(float64) != 2 {
 		t.Fatalf("generate = %d %v", code, res)
 	}
+	if _, list := e.doList("GET", "/api/v1/products/"+id+"/generations"); len(list) == 0 || list[0]["inputs"].(map[string]any)["locks"].([]any)[0] != "three crabs" {
+		t.Fatalf("product form snapshot = %v", list)
+	}
 	waitFor := func(want map[string]int) []map[string]any {
 		t.Helper()
 		deadline := time.Now().Add(10 * time.Second)

@@ -19,6 +19,7 @@ export * from "./errorResponse";
 export * from "./generateRequest";
 export * from "./generateResult";
 export * from "./generation";
+export * from "./generationInputs";
 export * from "./generationStatus";
 export * from "./getUsage200";
 export * from "./layout";

@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"slices"
@@ -42,6 +43,7 @@ type owner struct {
 	productID, bannerID *uuid.UUID
 	slots               []slot
 	defaultVariants     int
+	inputs              []byte // the owner's form as JSON, stored on each queued image
 }
 
 type generateInput struct {
@@ -96,7 +98,7 @@ func (a *API) planGeneration(c *gin.Context, dryRun bool, resolve func(*gin.Cont
 				WorkspaceID: acc.WorkspaceID, ProductID: o.productID, BannerID: o.bannerID, Scene: s.name, Variant: int32(v), Quality: in.Quality, //nolint:gosec // ≤ 10
 				Provider: settings.Provider, Model: settings.Model, Width: int32(w), Height: int32(h), //nolint:gosec // ≤ 2560
 				Prompt: s.prompt, TemplateVersion: version, InputKeys: s.keys, InputHashes: s.hashes,
-				CacheKey: key, EstimateUsd: provider.Estimate(settings.Model, q, w, h, len(s.keys)),
+				CacheKey: key, EstimateUsd: provider.Estimate(settings.Model, q, w, h, len(s.keys)), Inputs: o.inputs,
 			}})
 		}
 	}
@@ -182,7 +184,12 @@ func (a *API) resolveProduct(c *gin.Context, in generateInput, tpl prompt.Templa
 		fail(c, http.StatusBadRequest, "no_locks", "Sản phẩm chưa có lock nào: thêm số con, màu, cách buộc trước khi tạo ảnh")
 		return owner{}, false
 	}
-	o := owner{productID: &p.ID, defaultVariants: 2}
+	inputs, err := json.Marshal(productInput{Name: p.Name, Subject: p.Subject, Type: p.Type, Locks: p.Locks, Accessories: p.Accessories, Scenes: p.Scenes})
+	if err != nil {
+		internal(c, err)
+		return owner{}, false
+	}
+	o := owner{productID: &p.ID, defaultVariants: 2, inputs: inputs}
 	for _, scene := range scenes {
 		if !slices.Contains(p.Scenes, scene) {
 			fail(c, http.StatusBadRequest, "unknown_scene", fmt.Sprintf("Sản phẩm không có scene %q", scene))
@@ -228,6 +235,8 @@ type Generation struct {
 	RenderURL       string  `json:"renderUrl"`
 	RenderError     string  `json:"renderError"`
 	RenderStale     bool    `json:"renderStale"` // made with a finish that differs from the current template
+	// The product or banner form when the image was queued; absent for images made before it was recorded.
+	Inputs json.RawMessage `json:"inputs,omitempty"`
 }
 
 // listGenerations answers the images of one owner; renderStale compares each render with the
@@ -262,6 +271,9 @@ func (a *API) listGenerations(c *gin.Context, ws uuid.UUID, rows []repository.Ge
 			URL: url, Model: g.Model, Width: g.Width, Height: g.Height, Prompt: g.Prompt, TemplateVersion: g.TemplateVersion,
 			CostUSD: g.CostUsd, CreatedAt: iso(g.CreatedAt),
 			RenderURL: renderURL, RenderError: g.RenderError, RenderStale: g.Status == "done" && g.RenderFinish != label,
+		}
+		if len(g.Inputs) > 2 { // not '{}'
+			out[i].Inputs = g.Inputs
 		}
 	}
 	c.JSON(http.StatusOK, out)

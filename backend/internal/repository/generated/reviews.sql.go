@@ -7,6 +7,7 @@ package repository
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
@@ -43,7 +44,7 @@ func (q *Queries) FindApprovedExport(ctx context.Context, arg FindApprovedExport
 }
 
 const getGenerationForReview = `-- name: GetGenerationForReview :one
-SELECT g.id, g.workspace_id, g.job_id, g.product_id, g.scene, g.variant, g.quality, g.provider, g.model, g.width, g.height, g.prompt, g.template_version, g.input_keys, g.input_hashes, g.cache_key, g.status, g.error, g.attempts, g.output_key, g.estimate_usd, g.cost_usd, g.cost_estimated, g.created_at, g.started_at, g.finished_at, g.render_key, g.render_sha256, g.render_finish, g.render_error, g.rendered_at, g.banner_id, coalesce(p.sku, b.slug)::text AS slug FROM generations g
+SELECT g.id, g.workspace_id, g.job_id, g.product_id, g.scene, g.variant, g.quality, g.provider, g.model, g.width, g.height, g.prompt, g.template_version, g.input_keys, g.input_hashes, g.cache_key, g.status, g.error, g.attempts, g.output_key, g.estimate_usd, g.cost_usd, g.cost_estimated, g.created_at, g.started_at, g.finished_at, g.render_key, g.render_sha256, g.render_finish, g.render_error, g.rendered_at, g.banner_id, g.inputs, coalesce(p.sku, b.slug)::text AS slug FROM generations g
 LEFT JOIN products p ON p.id = g.product_id
 LEFT JOIN banners b ON b.id = g.banner_id
 WHERE g.id = $1 AND g.workspace_id = $2
@@ -87,6 +88,7 @@ type GetGenerationForReviewRow struct {
 	RenderError     string
 	RenderedAt      *time.Time
 	BannerID        *uuid.UUID
+	Inputs          json.RawMessage
 	Slug            string
 }
 
@@ -126,6 +128,7 @@ func (q *Queries) GetGenerationForReview(ctx context.Context, arg GetGenerationF
 		&i.RenderError,
 		&i.RenderedAt,
 		&i.BannerID,
+		&i.Inputs,
 		&i.Slug,
 	)
 	return i, err

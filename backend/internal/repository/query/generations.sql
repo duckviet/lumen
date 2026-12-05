@@ -9,10 +9,11 @@ SELECT cache_key, status FROM generations WHERE workspace_id = $1 AND cache_key 
 -- name: QueueGeneration :execrows
 -- New key: insert. Failed key: retry under this job. Queued/running/done key: leave untouched.
 INSERT INTO generations (workspace_id, job_id, product_id, banner_id, scene, variant, quality, provider, model, width, height,
-                         prompt, template_version, input_keys, input_hashes, cache_key, estimate_usd)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+                         prompt, template_version, input_keys, input_hashes, cache_key, estimate_usd, inputs)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
 ON CONFLICT (workspace_id, cache_key) DO UPDATE
-SET status = 'queued', error = '', job_id = excluded.job_id, created_at = now(), started_at = NULL, finished_at = NULL
+SET status = 'queued', error = '', job_id = excluded.job_id, created_at = now(), started_at = NULL, finished_at = NULL,
+    inputs = excluded.inputs
 WHERE generations.status = 'failed';
 
 -- name: MonthSpend :one

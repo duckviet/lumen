@@ -8,7 +8,7 @@ import { Alert, Button, Field, Select, TextArea, errorMessage } from "@/shared/u
 const lines = (s: string) => s.split("\n").map((l) => l.trim()).filter(Boolean);
 
 // Stored values stay the slugs earlier products already use.
-const TYPES = [["song", "Tươi sống"], ["dong_lanh", "Đông lạnh"]] as const;
+export const TYPES = [["song", "Tươi sống"], ["dong_lanh", "Đông lạnh"]] as const;
 
 /** Create and edit share this form; the SKU field only exists on create (it names R2 keys and exports). */
 export function ProductForm({ initial, isNew, pending, error, submitLabel, onSubmit }: {

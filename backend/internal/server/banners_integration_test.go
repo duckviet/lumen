@@ -84,6 +84,9 @@ func TestBanners(t *testing.T) {
 	if g["renderError"] != "" || !strings.Contains(g["renderUrl"].(string), "/renders/tran-vang/giao-nhanh/hero_side/final-v1-") || !strings.Contains(g["prompt"].(string), "delivery rider") || strings.Contains(g["prompt"].(string), "Giao hàng") {
 		t.Fatalf("generation = %v", g)
 	}
+	if in, _ := g["inputs"].(map[string]any); in == nil || in["title"] != "Giao nhanh" || in["text"].(map[string]any)["headline"] != "Giao hàng nhanh" || in["slug"] != nil {
+		t.Fatalf("banner form snapshot = %v", g["inputs"])
+	}
 	raw, err := storage.Get(ctx, strings.TrimPrefix(g["renderUrl"].(string), s3url+"/lumen-test/"))
 	if err != nil {
 		t.Fatal(err)

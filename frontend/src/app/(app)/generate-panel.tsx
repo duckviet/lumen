@@ -6,8 +6,9 @@ import {
   getListBannerGenerationsQueryKey, getListGenerationsQueryKey, useEstimateBannerGeneration, useEstimateGeneration, useGenerate,
   useGenerateBanner, useListBannerGenerations, useListGenerations, useRenderBanner, useRenderProduct,
 } from "@/shared/api/generated/api";
-import type { Generation, Quality } from "@/shared/api/generated/model";
+import type { Generation, GenerationInputs, Quality } from "@/shared/api/generated/model";
 import { Alert, Button, errorMessage } from "@/shared/ui/ui";
+import { GenerationDialog } from "./generation-dialog";
 
 const usd = (n: number) => `$${n.toFixed(n < 1 ? 3 : 2)}`;
 
@@ -28,9 +29,11 @@ function useGenerationApi(kind: Kind, id: string, poll = false) {
 /**
  * Generate images for a product (choose scenes) or a banner (its layout). `aspect` is the delivered
  * ratio for tiles; `inputsKey` changes when source photos or references change, to re-estimate.
+ * `current` is the saved form, compared with each image's form; `onApply` copies an image's form back.
  */
-export function GeneratePanel({ kind, id, scenes: allScenes = [], defaultVariants, aspect = [1, 1], inputsKey, blocked }: {
+export function GeneratePanel({ kind, id, scenes: allScenes = [], defaultVariants, aspect = [1, 1], inputsKey, blocked, current, onApply }: {
   kind: Kind; id: string; scenes?: string[]; defaultVariants: number; aspect?: [number, number]; inputsKey: string; blocked?: string;
+  current: GenerationInputs; onApply?: (inputs: GenerationInputs) => void;
 }) {
   const qc = useQueryClient();
   const [quality, setQuality] = useState<Quality>("draft");
@@ -114,13 +117,16 @@ export function GeneratePanel({ kind, id, scenes: allScenes = [], defaultVariant
           <div className="md:col-span-4"><Alert>{errorMessage(generate.error ?? estimate.error)}</Alert></div>
         </div>
       )}
-      <Gallery kind={kind} id={id} aspect={aspect} />
+      <Gallery kind={kind} id={id} aspect={aspect} current={current} onApply={onApply} />
     </section>
   );
 }
 
-function Gallery({ kind, id, aspect }: { kind: Kind; id: string; aspect: [number, number] }) {
+function Gallery({ kind, id, aspect, current, onApply }: {
+  kind: Kind; id: string; aspect: [number, number]; current: GenerationInputs; onApply?: (inputs: GenerationInputs) => void;
+}) {
   const qc = useQueryClient();
+  const [open, setOpen] = useState<string>();
   const { list, listKey } = useGenerationApi(kind, id, true);
   const onRendered = { mutation: { onSuccess: () => qc.invalidateQueries({ queryKey: listKey }) } };
   const productRender = useRenderProduct(onRendered);
@@ -130,6 +136,7 @@ function Gallery({ kind, id, aspect }: { kind: Kind; id: string; aspect: [number
   if (list.isError) return <Alert>{errorMessage(list.error)}</Alert>;
   if (!list.data?.length) return list.isPending ? <div className="h-40 animate-pulse rounded-lg bg-surface motion-reduce:animate-none" /> : null;
 
+  const selected = list.data.find((g) => g.id === open && g.status === "done");
   const groups = new Map<string, Generation[]>();
   for (const g of list.data) {
     const k = `${g.scene} · ${g.quality === "final" ? "Final" : "Nháp"}`;
@@ -156,21 +163,24 @@ function Gallery({ kind, id, aspect }: { kind: Kind; id: string; aspect: [number
             </details>
           </div>
           <div className={`grid gap-4 ${aspect[0] > aspect[1] * 1.5 ? "md:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-4"}`}>
-            {gens.map((g) => <Tile key={g.id} g={g} aspect={aspect} />)}
+            {gens.map((g) => <Tile key={g.id} g={g} aspect={aspect} onOpen={() => setOpen(g.id)} />)}
           </div>
         </div>
       ))}
+      {selected && <GenerationDialog key={selected.id} g={selected} kind={kind} current={current} onApply={onApply} onClose={() => setOpen(undefined)} />}
     </div>
   );
 }
 
-function Tile({ g, aspect }: { g: Generation; aspect: [number, number] }) {
+function Tile({ g, aspect, onOpen }: { g: Generation; aspect: [number, number]; onOpen: () => void }) {
   const label = `v${g.variant}`;
   return (
     <figure className="grid gap-2">
       <div className="relative overflow-hidden rounded-xl border border-line bg-surface-2 shadow-card" style={{ aspectRatio: `${aspect[0]} / ${aspect[1]}` }}>
         {g.status === "done" ? (
-          <a href={g.renderUrl || g.url} target="_blank" rel="noreferrer"><img src={g.renderUrl || g.url} alt={`${g.scene} ${label}`} loading="lazy" className="h-full w-full object-cover" /></a>
+          <button type="button" onClick={onOpen} aria-label={`Xem chi tiết ${g.scene} ${label}`} className="block h-full w-full cursor-zoom-in">
+            <img src={g.renderUrl || g.url} alt={`${g.scene} ${label}`} loading="lazy" className="h-full w-full object-cover" />
+          </button>
         ) : g.status === "failed" ? (
           <p className="grid h-full place-items-center p-4 text-center text-sm text-danger">{g.error || "Lỗi"}<span className="mt-1 block text-xs text-muted">Bấm Tạo lại để thử lại</span></p>
         ) : (

@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { getGetProductQueryKey, getListProductsQueryKey, useDeleteProduct, useGetProduct, useUpdateProduct } from "@/shared/api/generated/api";
 import type { Product, ProductInput } from "@/shared/api/generated/model";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {Alert, Badge, Button, Card, PageHeader, SectionTitle, errorMessage} from "@/shared/ui/ui";
 import { ProductForm } from "../product-form";
 import { GeneratePanel } from "../../generate-panel";
@@ -29,7 +29,8 @@ function Editor({ product: p }: { product: Product }) {
   };
   const update = useUpdateProduct({ mutation: { onSuccess: refresh } });
   // An applied AI draft replaces the form values (remount via key); it is saved only by "Lưu thay đổi".
-  const [draft, setDraft] = useState<{ n: number; values: ProductInput }>({ n: 0, values: p });
+  const [draft, setDraft] = useState<{ n: number; values: ProductInput; from?: string }>({ n: 0, values: p });
+  const form = useRef<HTMLDivElement>(null);
   const remove = useDeleteProduct({
     mutation: { onSuccess: () => { qc.invalidateQueries({ queryKey: getListProductsQueryKey() }); router.replace("/products"); } },
   });
@@ -41,14 +42,18 @@ function Editor({ product: p }: { product: Product }) {
       <SourceSlots product={p} onChange={refresh} />
       <Card className="grid gap-6 p-6">
         <SectionTitle title="Thông tin và fidelity locks" description="Locks là những thứ AI phải giữ đúng như ảnh gốc. Sai số con hay màu vỏ là lỗi khách sẽ khiếu nại." />
-        <div className="grid gap-6">
+        <div ref={form} className="grid scroll-mt-6 gap-6">
           <SuggestPanel product={p} onApply={(s) => setDraft({ n: draft.n + 1, values: { ...p, subject: s.subject || p.subject, locks: s.locks.length ? s.locks : p.locks, scenes: s.scenes.length ? s.scenes : p.scenes } })} />
-          {draft.n > 0 && <p role="status" className="text-sm text-muted">Đã điền gợi ý của AI vào form. Xem lại rồi bấm Lưu thay đổi.</p>}
+          {draft.n > 0 && <p role="status" className="text-sm text-muted">Đã điền {draft.from ?? "gợi ý của AI"} vào form. Xem lại rồi bấm Lưu thay đổi.</p>}
           <ProductForm key={draft.n} isNew={false} initial={draft.values} pending={update.isPending} error={update.error} submitLabel="Lưu thay đổi"
             onSubmit={(data) => update.mutate({ id: p.id, data })} />
         </div>
       </Card>
-      <GeneratePanel kind="product" id={p.id} scenes={p.scenes} defaultVariants={2} key={p.scenes.join(",")}
+      <GeneratePanel kind="product" id={p.id} scenes={p.scenes} defaultVariants={2} key={p.scenes.join(",")} current={p}
+        onApply={(i) => {
+          setDraft({ n: draft.n + 1, from: "form của ảnh đã chọn", values: { ...p, name: i.name ?? p.name, subject: i.subject, type: i.type, locks: i.locks, accessories: i.accessories, scenes: i.scenes } });
+          form.current?.scrollIntoView({ behavior: "smooth" });
+        }}
         inputsKey={p.sources.map((x) => x.scene + x.url).join(",")}
         blocked={p.scenes.length === 0 ? "Sản phẩm chưa chọn scene. Chọn scene trong phần thông tin bên trên."
           : p.locks.length === 0 ? "Sản phẩm chưa có lock nào (số con, màu vỏ, cách buộc…). Thêm locks bên trên rồi mới tạo ảnh." : undefined} />

@@ -37,7 +37,7 @@ func toBanner(b repository.Banner) Banner {
 }
 
 type bannerInput struct {
-	Slug       string       `json:"slug"`
+	Slug       string       `json:"slug,omitempty"`
 	Title      string       `json:"title"`
 	Layout     string       `json:"layout"`
 	Scene      string       `json:"scene"`
@@ -245,7 +245,13 @@ func (a *API) resolveBanner(c *gin.Context, _ generateInput, tpl prompt.Template
 		return owner{}, false
 	}
 	s.prompt = text
-	return owner{bannerID: &b.ID, slots: []slot{s}, defaultVariants: 2}, true
+	full := toBanner(b)
+	inputs, err := json.Marshal(bannerInput{Title: full.Title, Layout: full.Layout, Scene: full.Scene, ProductIDs: full.ProductIDs, Text: full.Text})
+	if err != nil {
+		internal(c, err)
+		return owner{}, false
+	}
+	return owner{bannerID: &b.ID, slots: []slot{s}, defaultVariants: 2, inputs: inputs}, true
 }
 
 func (a *API) EstimateBannerGeneration(c *gin.Context) { a.planGeneration(c, true, a.resolveBanner) }
