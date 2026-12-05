@@ -5,13 +5,23 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"lumen/backend/internal/imagegen"
 	"lumen/backend/internal/providers"
 	repository "lumen/backend/internal/repository/generated"
 )
 
 type ProviderOption struct {
 	providers.Provider
-	Configured bool `json:"configured"`
+	Models     []ModelOption `json:"models"` // shadows Provider.Models
+	Configured bool          `json:"configured"`
+}
+
+// ModelOption carries the estimated cost of one product image (one source photo), so admins can
+// compare models before choosing. Absent when the provider has no API key on this server.
+type ModelOption struct {
+	providers.Model
+	DraftUSD float64 `json:"draftUsd,omitempty"`
+	FinalUSD float64 `json:"finalUsd,omitempty"`
 }
 
 type Settings struct {
@@ -33,7 +43,20 @@ func (a *API) loadSettings(c *gin.Context) (Settings, bool) {
 		s.Provider, s.Model, s.BudgetUSD, s.Concurrency = row.Provider, row.Model, row.BudgetUsd, row.Concurrency
 	}
 	for _, p := range providers.Catalog {
-		s.Providers = append(s.Providers, ProviderOption{Provider: p, Configured: p.Configured()})
+		opt := ProviderOption{Provider: p, Configured: p.Configured()}
+		gen := a.Providers[p.Name]
+		for _, m := range p.Models {
+			mo := ModelOption{Model: m}
+			if gen != nil {
+				cost := func(q imagegen.Quality) float64 {
+					w, h := imagegen.GenSize(productOutputEdge, productOutputEdge, q)
+					return gen.Estimate(m.ID, q, w, h, 1)
+				}
+				mo.DraftUSD, mo.FinalUSD = cost(imagegen.Draft), cost(imagegen.Final)
+			}
+			opt.Models = append(opt.Models, mo)
+		}
+		s.Providers = append(s.Providers, opt)
 	}
 	return s, true
 }

@@ -66,7 +66,7 @@ function Editor({ version, saved, canEdit }: { version: number; saved: Template;
           <Section title="Scene (ảnh sản phẩm)" action={canEdit && <Button type="button" variant="secondary" onClick={() => patch({ scenes: [...draft.scenes, { name: "", prompt: "" }] })}>Thêm scene</Button>}>
             {draft.scenes.map((s, i) => (
               <div key={i} className="grid gap-3 rounded-lg border border-line bg-surface p-4 md:grid-cols-[180px_1fr_auto] md:items-start">
-                <Field label="Tên" value={s.name} placeholder="topdown"
+                <Field label="Tên" value={s.name} placeholder="Ví dụ: topdown"
                   onChange={(e) => patch({ scenes: draft.scenes.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} />
                 <TextArea label="Prompt" rows={3} value={s.prompt}
                   onChange={(e) => patch({ scenes: draft.scenes.map((x, j) => (j === i ? { ...x, prompt: e.target.value } : x)) })} />
@@ -98,8 +98,11 @@ function Editor({ version, saved, canEdit }: { version: number; saved: Template;
           <div className="sticky bottom-0 -mx-4 grid gap-3 border-t border-line bg-background/95 px-4 py-4 backdrop-blur md:grid-cols-[1fr_auto] md:items-end">
             <Field label="Ghi chú cho version mới" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ví dụ: ánh sáng ấm hơn" />
             <div className="flex items-center gap-3">
-              <span className="text-sm text-muted">{dirty ? "Có thay đổi chưa lưu" : "Đã lưu"}</span>
-              <Button disabled={!dirty || save.isPending} onClick={() => save.mutate({ data: { body: draft, note } })}>Lưu version mới</Button>
+              <span className="text-sm text-muted">{dirty ? "Có thay đổi chưa lưu" : version === 0 ? "Chưa lưu: đang dùng bản mặc định" : "Đã lưu"}</span>
+              {/* The untouched default can be saved as v1, so later edits have a baseline to diff and restore. */}
+              <Button disabled={(!dirty && version > 0) || save.isPending} onClick={() => save.mutate({ data: { body: draft, note: note || (version === 0 && !dirty ? "Template mặc định" : "") } })}>
+                {version === 0 && !dirty ? "Lưu làm version 1" : "Lưu version mới"}
+              </Button>
             </div>
             <div className="md:col-span-2"><Alert>{errorMessage(save.error)}</Alert></div>
           </div>
@@ -133,10 +136,10 @@ function LayoutRow({ layout: l, canEdit, onChange, onRemove }: { layout: Layout;
   return (
     <div className="grid gap-4 rounded-lg border border-line bg-surface p-4">
       <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-4 md:items-start">
-        <Field label="Tên" value={l.name} placeholder="hero_main" onChange={(e) => onChange({ ...l, name: e.target.value })} />
+        <Field label="Tên" value={l.name} placeholder="Ví dụ: hero_main" onChange={(e) => onChange({ ...l, name: e.target.value })} />
         <Field label="Rộng (px)" type="number" value={l.width} onChange={(e) => onChange({ ...l, width: num(e.target.value) })} />
         <Field label="Cao (px)" type="number" value={l.height} onChange={(e) => onChange({ ...l, height: num(e.target.value) })} />
-        <Field key={crops} label="Cũng bị crop thành" defaultValue={crops} placeholder="21:9, 1:1" hint="Tỉ lệ khác mà site hiển thị"
+        <Field key={crops} label="Cũng bị crop thành" defaultValue={crops} placeholder="Ví dụ: 21:9, 1:1" hint="Tỉ lệ khác mà site hiển thị"
           onBlur={(e) => onChange({ ...l, alsoShownAt: e.target.value.split(",").map((r) => r.split(":").map(Number)).filter((r) => r.length === 2 && r[0] > 0 && r[1] > 0) })} />
       </div>
       <label className="flex items-center gap-2 text-sm">

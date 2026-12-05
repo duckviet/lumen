@@ -32,8 +32,13 @@ function Form({ initial, canEdit }: { initial: Settings; canEdit: boolean }) {
             {s.providers.map((p) => <option key={p.name} value={p.name} disabled={!p.configured}>{p.label}{p.configured ? "" : " (chưa có API key)"}</option>)}
           </Select>
           <Select label="Model" value={s.model} onChange={(e) => setS({ ...s, model: e.target.value })}>
-            {provider?.models.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+            {provider?.models.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label}{m.draftUsd != null && m.finalUsd != null ? ` · Nháp ~$${m.draftUsd.toFixed(3)} · Final ~$${m.finalUsd.toFixed(2)}` : ""}
+              </option>
+            ))}
           </Select>
+          <p className="-mt-3 text-xs text-muted">Giá ước tính cho một ảnh sản phẩm, gồm một ảnh gốc gửi kèm. Chi phí thật lấy theo hoá đơn của provider sau khi tạo.</p>
           <div className="grid gap-5 sm:grid-cols-2 sm:items-start">
             <Field label="Trần ngân sách tháng (USD)" type="number" min={0} step={0.5} value={s.budgetUsd}
               onChange={(e) => setS({ ...s, budgetUsd: Number(e.target.value) })} hint="Job bị chặn nếu ước tính vượt trần" />

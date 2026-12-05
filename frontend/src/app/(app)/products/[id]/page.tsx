@@ -39,9 +39,6 @@ function Editor({ product: p }: { product: Product }) {
       <PageHeader title={p.name} back={<Link href="/products" className="text-muted hover:text-foreground">← Sản phẩm</Link>}
         description={<span className="flex flex-wrap items-center gap-2"><span className="font-mono">{p.sku}</span>{p.scenes.map((s) => <Badge key={s} tone="accent">{s}</Badge>)}</span>} />
       <SourceSlots product={p} onChange={refresh} />
-      <GeneratePanel kind="product" id={p.id} scenes={p.scenes} defaultVariants={2} key={p.scenes.join(",")}
-        inputsKey={p.sources.map((x) => x.scene + x.url).join(",")}
-        blocked={p.scenes.length === 0 ? "Sản phẩm chưa chọn scene. Chọn scene trong phần thông tin bên dưới." : undefined} />
       <Card className="grid gap-6 p-6">
         <SectionTitle title="Thông tin và fidelity locks" description="Locks là những thứ AI phải giữ đúng như ảnh gốc. Sai số con hay màu vỏ là lỗi khách sẽ khiếu nại." />
         <div className="grid gap-6">
@@ -51,6 +48,10 @@ function Editor({ product: p }: { product: Product }) {
             onSubmit={(data) => update.mutate({ id: p.id, data })} />
         </div>
       </Card>
+      <GeneratePanel kind="product" id={p.id} scenes={p.scenes} defaultVariants={2} key={p.scenes.join(",")}
+        inputsKey={p.sources.map((x) => x.scene + x.url).join(",")}
+        blocked={p.scenes.length === 0 ? "Sản phẩm chưa chọn scene. Chọn scene trong phần thông tin bên trên."
+          : p.locks.length === 0 ? "Sản phẩm chưa có lock nào (số con, màu vỏ, cách buộc…). Thêm locks bên trên rồi mới tạo ảnh." : undefined} />
       <section className="border-t border-line pt-6">
         <h2 className="text-lg font-semibold">Xoá sản phẩm</h2>
         <p className="mt-1 text-sm text-muted">Xoá thông tin sản phẩm. Ảnh đã lưu trên R2 vẫn còn.</p>

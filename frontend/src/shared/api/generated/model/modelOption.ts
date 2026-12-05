@@ -9,4 +9,8 @@
 export interface ModelOption {
   id: string;
   label: string;
+  /** Estimated cost of one draft product image; absent without an API key */
+  draftUsd?: number;
+  /** Estimated cost of one final product image; absent without an API key */
+  finalUsd?: number;
 }

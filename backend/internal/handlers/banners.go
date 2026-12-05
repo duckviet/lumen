@@ -245,7 +245,7 @@ func (a *API) resolveBanner(c *gin.Context, _ generateInput, tpl prompt.Template
 		return owner{}, false
 	}
 	s.prompt = text
-	return owner{bannerID: &b.ID, slots: []slot{s}, defaultVariants: 3}, true
+	return owner{bannerID: &b.ID, slots: []slot{s}, defaultVariants: 2}, true
 }
 
 func (a *API) EstimateBannerGeneration(c *gin.Context) { a.planGeneration(c, true, a.resolveBanner) }

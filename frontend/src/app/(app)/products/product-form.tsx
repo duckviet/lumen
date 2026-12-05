@@ -3,9 +3,12 @@
 import { useState, type FormEvent } from "react";
 import { useGetTemplate } from "@/shared/api/generated/api";
 import type { ProductInput } from "@/shared/api/generated/model";
-import { Alert, Button, Field, TextArea, errorMessage } from "@/shared/ui/ui";
+import { Alert, Button, Field, Select, TextArea, errorMessage } from "@/shared/ui/ui";
 
 const lines = (s: string) => s.split("\n").map((l) => l.trim()).filter(Boolean);
+
+// Stored values stay the slugs earlier products already use.
+const TYPES = [["song", "Tươi sống"], ["dong_lanh", "Đông lạnh"]] as const;
 
 /** Create and edit share this form; the SKU field only exists on create (it names R2 keys and exports). */
 export function ProductForm({ initial, isNew, pending, error, submitLabel, onSubmit }: {
@@ -40,17 +43,21 @@ export function ProductForm({ initial, isNew, pending, error, submitLabel, onSub
       <div className="grid gap-5 md:grid-cols-2 md:items-start">
         {isNew && (
           <Field label="SKU" required pattern="[a-z0-9][a-z0-9\-]{1,80}" value={f.sku} onChange={set("sku")}
-            hint="Chữ thường không dấu, số và '-'. Không đổi được sau khi tạo." placeholder="cua-thit-ca-mau" />
+            hint="Chữ thường không dấu, số và '-'. Không đổi được sau khi tạo." placeholder="Ví dụ: cua-thit-ca-mau" />
         )}
-        <Field label="Tên sản phẩm" required value={f.name} onChange={set("name")} placeholder="Cua thịt Cà Mau" />
-        <Field label="Chủ thể (tiếng Anh)" value={f.subject} onChange={set("subject")} placeholder="live mud crabs" hint="Cụm danh từ đưa vào prompt" />
-        <Field label="Loại" value={f.type} onChange={set("type")} placeholder="song" hint="Nhãn tự do, ví dụ song hoặc dong_lanh" />
+        <Field label="Tên sản phẩm" required value={f.name} onChange={set("name")} placeholder="Ví dụ: Cua thịt Cà Mau" />
+        <Field label="Chủ thể (tiếng Anh)" value={f.subject} onChange={set("subject")} placeholder="Ví dụ: live mud crabs" hint="Cụm danh từ đưa vào prompt" />
+        <Select label="Loại" value={f.type} onChange={set("type")}>
+          <option value="">Chưa phân loại</option>
+          {TYPES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+          {f.type && !TYPES.some(([v]) => v === f.type) && <option value={f.type}>{f.type}</option>}
+        </Select>
       </div>
       <TextArea label="Fidelity locks" rows={6} value={f.locks} onChange={set("locks")}
         hint="Mỗi dòng một ràng buộc AI phải giữ đúng như ảnh gốc: số con, màu vỏ, hoa văn, dây buộc, tư thế."
-        placeholder={"exactly three crabs in the bamboo basket\nglossy dark olive-green shells, raw live color, NOT cooked orange-red"} />
+        placeholder={"Ví dụ:\nexactly three crabs in the bamboo basket\nglossy dark olive-green shells, raw live color, NOT cooked orange-red"} />
       <div className="grid gap-5 md:grid-cols-2 md:items-start">
-        <Field label="Phụ kiện" value={f.accessories} onChange={set("accessories")} placeholder="crushed ice and a few kumquat halves" />
+        <Field label="Phụ kiện" value={f.accessories} onChange={set("accessories")} placeholder="Ví dụ: crushed ice and a few kumquat halves" />
         <fieldset className="grid gap-1.5">
           <legend className="mb-1.5 text-sm font-medium">Scene</legend>
           <div className="flex flex-wrap gap-2">

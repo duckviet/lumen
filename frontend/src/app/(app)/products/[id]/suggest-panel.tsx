@@ -29,7 +29,7 @@ export function SuggestPanel({ product, onApply }: { product: Product; onApply: 
           )}
           <p><span className="text-muted">Chủ thể:</span> {s.subject || "(trống)"}</p>
           <div>
-            <p className="text-muted">Locks:</p>
+            <p className="text-muted">Locks: <span className="font-medium text-foreground">AI hay đếm sai, hãy tự đếm lại số con trên ảnh gốc trước khi lưu.</span></p>
             <ol className="mt-1 list-decimal pl-5">{s.locks.map((l) => <li key={l}>{l}</li>)}</ol>
           </div>
           <p><span className="text-muted">Scene hợp với góc chụp:</span> {s.scenes.join(", ") || "(không có)"}</p>

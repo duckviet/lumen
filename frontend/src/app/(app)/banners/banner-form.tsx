@@ -56,9 +56,9 @@ export function BannerForm({ initial, isNew, pending, error, submitLabel, onSubm
   return (
     <form onSubmit={submit} className="grid gap-6">
       <div className="grid gap-5 md:grid-cols-2 md:items-start">
-        {isNew && <Field label="Mã banner" required pattern="[a-z0-9][a-z0-9\-]{1,80}" value={f.slug ?? ""} placeholder="khai-truong"
+        {isNew && <Field label="Mã banner" required pattern="[a-z0-9][a-z0-9\-]{1,80}" value={f.slug ?? ""} placeholder="Ví dụ: khai-truong"
           hint="Chữ thường không dấu, số và '-'. Dùng để đặt tên file xuất, không đổi được." onChange={(e) => setF({ ...f, slug: e.target.value })} />}
-        <Field label="Tên banner" required value={f.title} placeholder="Khai trương cửa hàng" onChange={(e) => setF({ ...f, title: e.target.value })} />
+        <Field label="Tên banner" required value={f.title} placeholder="Ví dụ: Khai trương cửa hàng" onChange={(e) => setF({ ...f, title: e.target.value })} />
         <Select label="Layout" value={layout?.name ?? f.layout} onChange={(e) => setF({ ...f, layout: e.target.value })}>
           {!layout && f.layout && <option value={f.layout}>{f.layout} (không còn trong template)</option>}
           {layouts.map((l) => <option key={l.name} value={l.name}>{l.name} · {l.width}×{l.height}{l.overlay ? "" : " · không chữ"}</option>)}
@@ -66,7 +66,7 @@ export function BannerForm({ initial, isNew, pending, error, submitLabel, onSubm
         {layout && <LayoutPreview layout={layout} />}
       </div>
       <TextArea label="Ảnh thể hiện gì" rows={3} value={f.scene ?? ""} onChange={(e) => setF({ ...f, scene: e.target.value })}
-        placeholder="A lavish platter of raw seafood on crushed ice with lemon slices, glowing gold light ribbons."
+        placeholder="Ví dụ: A lavish platter of raw seafood on crushed ice with lemon slices, glowing gold light ribbons."
         hint="Mô tả cảnh bằng tiếng Anh sẽ ổn định hơn. Không ghi chữ cần in lên banner ở đây: chữ nhập ở bên dưới." />
       <fieldset className="grid gap-2">
         <legend className="mb-1 text-sm font-medium">Sản phẩm tham chiếu (tối đa 4)</legend>
@@ -87,7 +87,7 @@ export function BannerForm({ initial, isNew, pending, error, submitLabel, onSubm
           <p className="text-xs text-muted">Vẽ bằng font thật, đúng dấu tiếng Việt. Sửa chữ không cần tạo ảnh lại.</p>
           <div className="grid gap-4 md:grid-cols-2 md:items-start">
             {TEXT_FIELDS.map(([k, label, ph]) => (
-              <Field key={k} label={label} value={f.text?.[k] ?? ""} placeholder={ph} onChange={(e) => setF({ ...f, text: { ...f.text, [k]: e.target.value } })} />
+              <Field key={k} label={label} value={f.text?.[k] ?? ""} placeholder={`Ví dụ: ${ph}`} onChange={(e) => setF({ ...f, text: { ...f.text, [k]: e.target.value } })} />
             ))}
           </div>
         </fieldset>

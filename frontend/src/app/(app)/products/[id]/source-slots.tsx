@@ -46,21 +46,21 @@ function Slot({ product, scene, source, fallbackOk, onChange }: {
         {source && <span className="text-xs text-muted">{source.width}×{source.height} · {formatBytes(source.bytes)}</span>}
       </div>
       <label onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}
-        className={`relative grid aspect-[4/3] cursor-pointer place-items-center overflow-hidden rounded-xl border bg-surface text-center text-sm shadow-card transition hover:border-accent/60
+        className={`relative grid ${!source && fallbackOk ? "h-20" : "aspect-[4/3]"} cursor-pointer place-items-center overflow-hidden rounded-xl border bg-surface text-center text-sm shadow-card transition hover:border-accent/60
           ${over ? "border-accent ring-4 ring-accent-soft" : source ? "border-line" : "border-dashed border-line bg-surface-2"}`}>
         <input type="file" accept={ACCEPT} className="sr-only" disabled={upload.isPending} onChange={(e) => { send(e.target.files?.[0]); e.target.value = ""; }} />
         {source ? <img src={source.thumbUrl} alt={`${product.name}, ${title}`} className="absolute inset-0 h-full w-full object-contain" />
           : <span className="px-6 text-muted">
-              {upload.isPending ? "Đang tải lên…" : "Kéo thả ảnh vào đây hoặc bấm để chọn"}
-              <span className="mt-1 block text-xs">{fallbackOk ? "Đang dùng ảnh chung" : "JPG, PNG, WebP, GIF, TIFF · tối đa 20 MB"}</span>
+              {upload.isPending ? "Đang tải lên…" : fallbackOk ? "Đang dùng ảnh chung" : "Kéo thả ảnh vào đây hoặc bấm để chọn"}
+              <span className="mt-1 block text-xs">{fallbackOk ? "Kéo thả hoặc bấm để thêm ảnh riêng cho góc này" : "JPG, PNG, WebP, GIF, TIFF · tối đa 20 MB"}</span>
             </span>}
         {source && upload.isPending && <span className="absolute inset-0 grid place-items-center bg-background/70">Đang tải lên…</span>}
       </label>
       {source && (
-        <div className="flex gap-3 text-xs">
+        <div className="flex justify-between gap-3 text-xs">
           <a href={source.url} target="_blank" rel="noreferrer" className="text-muted hover:text-foreground">Xem ảnh gốc</a>
           <button type="button" className="text-danger hover:underline" disabled={remove.isPending}
-            onClick={() => remove.mutate({ id: product.id, scene })}>Gỡ ảnh</button>
+            onClick={() => { if (confirm(`Gỡ ${title.toLowerCase()} của "${product.name}"?`)) remove.mutate({ id: product.id, scene }); }}>Gỡ ảnh</button>
         </div>
       )}
       <Alert>{errorMessage(upload.error ?? remove.error)}</Alert>

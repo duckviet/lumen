@@ -67,8 +67,8 @@ func TestBanners(t *testing.T) {
 		t.Fatalf("create = %d %v", code, b)
 	}
 	id := b["id"].(string)
-	if _, est := a.do("POST", "/api/v1/banners/"+id+"/generate/estimate", map[string]any{"quality": "final"}, true); est["queued"].(float64) != 3 {
-		t.Fatalf("banner default variants = %v, want 3", est["queued"])
+	if _, est := a.do("POST", "/api/v1/banners/"+id+"/generate/estimate", map[string]any{"quality": "final"}, true); est["queued"].(float64) != 2 {
+		t.Fatalf("banner default variants = %v, want 2", est["queued"])
 	}
 	a.do("POST", "/api/v1/banners/"+id+"/generate", map[string]any{"quality": "final", "variants": 1}, true)
 

@@ -39,7 +39,7 @@ function Editor({ banner: b }: { banner: Banner }) {
     <div className="grid gap-12">
       <PageHeader title={b.title} back={<Link href="/banners" className="text-muted hover:text-foreground">← Banner</Link>}
         description={<span className="flex flex-wrap items-center gap-2"><span className="font-mono">{b.slug}</span><Badge tone="accent">{b.layout}</Badge></span>} />
-      <GeneratePanel kind="banner" id={b.id} defaultVariants={3} aspect={layout ? [layout.width, layout.height] : [16, 9]}
+      <GeneratePanel kind="banner" id={b.id} defaultVariants={2} aspect={layout ? [layout.width, layout.height] : [16, 9]}
         inputsKey={[b.layout, b.scene, ...b.productIds].join(",")}
         blocked={template.data && !layout ? `Layout "${b.layout}" không còn trong template. Chọn layout khác bên dưới.` : undefined} />
       <Card className="grid gap-6 p-6">

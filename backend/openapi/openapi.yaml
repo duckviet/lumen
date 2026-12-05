@@ -691,6 +691,8 @@ components:
       properties:
         id: { type: string }
         label: { type: string }
+        draftUsd: { type: number, description: "Estimated cost of one draft product image; absent without an API key" }
+        finalUsd: { type: number, description: "Estimated cost of one final product image; absent without an API key" }
     ProviderOption:
       type: object
       required: [name, label, models, configured]

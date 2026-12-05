@@ -177,6 +177,11 @@ func (a *API) resolveProduct(c *gin.Context, in generateInput, tpl prompt.Templa
 		fail(c, http.StatusBadRequest, "no_scene", "Sản phẩm chưa chọn scene nào")
 		return owner{}, false
 	}
+	// Without locks the model is free to change count and colour: the exact mistake fidelity exists to stop.
+	if len(p.Locks) == 0 {
+		fail(c, http.StatusBadRequest, "no_locks", "Sản phẩm chưa có lock nào: thêm số con, màu, cách buộc trước khi tạo ảnh")
+		return owner{}, false
+	}
 	o := owner{productID: &p.ID, defaultVariants: 2}
 	for _, scene := range scenes {
 		if !slices.Contains(p.Scenes, scene) {

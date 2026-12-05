@@ -60,12 +60,12 @@
         ]
       ],
       "textZone": {
-        "x": 6,
+        "x": 18,
         "y": 12,
-        "w": 42,
+        "w": 40,
         "h": 76
       },
-      "prompt": "Very wide panoramic banner. Keep the left 45% of the frame dark, calm, low-detail navy space reserved for text. Place the subject in the right-center area, not at the extreme right edge."
+      "prompt": "Very wide panoramic banner, cropped to 21:9 on mobile so the outer 16% on each side may be cut. Keep the left 60% of the frame dark, calm, low-detail navy space reserved for text. Place the subject between 60% and 84% of the width, never at the extreme right edge."
     },
     {
       "name": "article_cover",
