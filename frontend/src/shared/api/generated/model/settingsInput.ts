@@ -12,8 +12,8 @@ export interface SettingsInput {
   /** @minimum 0 */
   budgetUsd: number;
   /**
-     * @minimum 1
-     * @maximum 10
-     */
+   * @minimum 1
+   * @maximum 10
+   */
   concurrency: number;
 }

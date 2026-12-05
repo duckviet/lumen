@@ -5,7 +5,7 @@
  * Brand image generation (products, banners, review, export).
  * OpenAPI spec version: 0.1.0
  */
-import type { Box } from './box';
+import type { Box } from "./box";
 
 export interface Layout {
   name: string;
@@ -16,9 +16,9 @@ export interface Layout {
   prompt: string;
   textZone?: Box;
   /**
-     * Other aspect ratios the same image is cropped to, e.g. [[21, 9]]
-     * @items.minItems 2
-     * @items.maxItems 2
-     */
+   * Other aspect ratios the same image is cropped to, e.g. [[21, 9]]
+   * @items.minItems 2
+   * @items.maxItems 2
+   */
   alsoShownAt?: number[][];
 }

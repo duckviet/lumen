@@ -5,8 +5,8 @@
  * Brand image generation (products, banners, review, export).
  * OpenAPI spec version: 0.1.0
  */
-import type { ListReviewItemsStatus } from './listReviewItemsStatus';
+import type { ListReviewItemsStatus } from "./listReviewItemsStatus";
 
 export type ListReviewItemsParams = {
-status?: ListReviewItemsStatus;
+  status?: ListReviewItemsStatus;
 };

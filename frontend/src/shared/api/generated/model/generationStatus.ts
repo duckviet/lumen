@@ -6,12 +6,12 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type GenerationStatus = typeof GenerationStatus[keyof typeof GenerationStatus];
-
+export type GenerationStatus =
+  (typeof GenerationStatus)[keyof typeof GenerationStatus];
 
 export const GenerationStatus = {
-  queued: 'queued',
-  running: 'running',
-  done: 'done',
-  failed: 'failed',
+  queued: "queued",
+  running: "running",
+  done: "done",
+  failed: "failed",
 } as const;

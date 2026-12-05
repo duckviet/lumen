@@ -6,10 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type ReviewGenerationBodyStatus = typeof ReviewGenerationBodyStatus[keyof typeof ReviewGenerationBodyStatus];
-
+export type ReviewGenerationBodyStatus =
+  (typeof ReviewGenerationBodyStatus)[keyof typeof ReviewGenerationBodyStatus];
 
 export const ReviewGenerationBodyStatus = {
-  approved: 'approved',
-  rejected: 'rejected',
+  approved: "approved",
+  rejected: "rejected",
 } as const;

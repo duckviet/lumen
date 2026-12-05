@@ -5,7 +5,7 @@
  * Brand image generation (products, banners, review, export).
  * OpenAPI spec version: 0.1.0
  */
-import type { Source } from './source';
+import type { Source } from "./source";
 
 export interface Product {
   id: string;

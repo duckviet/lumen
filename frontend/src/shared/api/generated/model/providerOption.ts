@@ -5,7 +5,7 @@
  * Brand image generation (products, banners, review, export).
  * OpenAPI spec version: 0.1.0
  */
-import type { ModelOption } from './modelOption';
+import type { ModelOption } from "./modelOption";
 
 export interface ProviderOption {
   name: string;

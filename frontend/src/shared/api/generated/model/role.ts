@@ -6,10 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type Role = typeof Role[keyof typeof Role];
-
+export type Role = (typeof Role)[keyof typeof Role];
 
 export const Role = {
-  editor: 'editor',
-  admin: 'admin',
+  editor: "editor",
+  admin: "admin",
 } as const;

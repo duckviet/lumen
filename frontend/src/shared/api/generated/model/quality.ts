@@ -6,10 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type Quality = typeof Quality[keyof typeof Quality];
-
+export type Quality = (typeof Quality)[keyof typeof Quality];
 
 export const Quality = {
-  draft: 'draft',
-  final: 'final',
+  draft: "draft",
+  final: "final",
 } as const;

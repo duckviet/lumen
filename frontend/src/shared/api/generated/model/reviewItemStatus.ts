@@ -9,11 +9,11 @@
 /**
  * pending also when the render changed after review
  */
-export type ReviewItemStatus = typeof ReviewItemStatus[keyof typeof ReviewItemStatus];
-
+export type ReviewItemStatus =
+  (typeof ReviewItemStatus)[keyof typeof ReviewItemStatus];
 
 export const ReviewItemStatus = {
-  pending: 'pending',
-  approved: 'approved',
-  rejected: 'rejected',
+  pending: "pending",
+  approved: "approved",
+  rejected: "rejected",
 } as const;

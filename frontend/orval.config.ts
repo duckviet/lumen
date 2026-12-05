@@ -9,6 +9,7 @@ export default defineConfig({
       client: "react-query",
       httpClient: "fetch",
       clean: true,
+      formatter: "prettier",
       override: {
         fetch: { includeHttpResponseReturnType: false },
         mutator: { path: "./src/shared/api/api-client.ts", name: "apiClient" },

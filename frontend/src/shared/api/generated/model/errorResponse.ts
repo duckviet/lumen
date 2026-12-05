@@ -5,7 +5,7 @@
  * Brand image generation (products, banners, review, export).
  * OpenAPI spec version: 0.1.0
  */
-import type { ErrorBody } from './errorBody';
+import type { ErrorBody } from "./errorBody";
 
 /**
  * Error

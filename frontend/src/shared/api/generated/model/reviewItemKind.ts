@@ -6,11 +6,11 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type ReviewItemKind = typeof ReviewItemKind[keyof typeof ReviewItemKind];
-
+export type ReviewItemKind =
+  (typeof ReviewItemKind)[keyof typeof ReviewItemKind];
 
 export const ReviewItemKind = {
-  product: 'product',
-  banner: 'banner',
-  cover: 'cover',
+  product: "product",
+  banner: "banner",
+  cover: "cover",
 } as const;

@@ -5,10 +5,10 @@
  * Brand image generation (products, banners, review, export).
  * OpenAPI spec version: 0.1.0
  */
-import type { Layout } from './layout';
-import type { Scene } from './scene';
-import type { TemplateChecklists } from './templateChecklists';
-import type { TemplateFinish } from './templateFinish';
+import type { Layout } from "./layout";
+import type { Scene } from "./scene";
+import type { TemplateChecklists } from "./templateChecklists";
+import type { TemplateFinish } from "./templateFinish";
 
 export interface Template {
   brand: string;

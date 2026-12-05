@@ -5,14 +5,14 @@
  * Brand image generation (products, banners, review, export).
  * OpenAPI spec version: 0.1.0
  */
-import type { Quality } from './quality';
+import type { Quality } from "./quality";
 
 export interface GenerateRequest {
   quality: Quality;
   /**
-     * @minimum 1
-     * @maximum 10
-     */
+   * @minimum 1
+   * @maximum 10
+   */
   variants?: number;
   /** Default: all scenes of the product */
   scenes?: string[];

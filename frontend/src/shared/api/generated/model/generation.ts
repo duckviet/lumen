@@ -5,8 +5,8 @@
  * Brand image generation (products, banners, review, export).
  * OpenAPI spec version: 0.1.0
  */
-import type { GenerationStatus } from './generationStatus';
-import type { Quality } from './quality';
+import type { GenerationStatus } from "./generationStatus";
+import type { Quality } from "./quality";
 
 export interface Generation {
   id: string;

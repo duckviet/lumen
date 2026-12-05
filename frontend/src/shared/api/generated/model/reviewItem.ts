@@ -5,9 +5,9 @@
  * Brand image generation (products, banners, review, export).
  * OpenAPI spec version: 0.1.0
  */
-import type { Box } from './box';
-import type { ReviewItemKind } from './reviewItemKind';
-import type { ReviewItemStatus } from './reviewItemStatus';
+import type { Box } from "./box";
+import type { ReviewItemKind } from "./reviewItemKind";
+import type { ReviewItemStatus } from "./reviewItemStatus";
 
 export interface ReviewItem {
   generationId: string;

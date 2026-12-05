@@ -5,7 +5,7 @@
  * Brand image generation (products, banners, review, export).
  * OpenAPI spec version: 0.1.0
  */
-import type { Template } from './template';
+import type { Template } from "./template";
 
 export interface TemplateVersion {
   version: number;

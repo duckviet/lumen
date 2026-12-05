@@ -6,12 +6,12 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type ListReviewItemsStatus = typeof ListReviewItemsStatus[keyof typeof ListReviewItemsStatus];
-
+export type ListReviewItemsStatus =
+  (typeof ListReviewItemsStatus)[keyof typeof ListReviewItemsStatus];
 
 export const ListReviewItemsStatus = {
-  pending: 'pending',
-  approved: 'approved',
-  rejected: 'rejected',
-  all: 'all',
+  pending: "pending",
+  approved: "approved",
+  rejected: "rejected",
+  all: "all",
 } as const;

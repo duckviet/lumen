@@ -5,8 +5,8 @@
  * Brand image generation (products, banners, review, export).
  * OpenAPI spec version: 0.1.0
  */
-import type { ProviderOption } from './providerOption';
-import type { SettingsInput } from './settingsInput';
+import type { ProviderOption } from "./providerOption";
+import type { SettingsInput } from "./settingsInput";
 
 export type Settings = SettingsInput & {
   providers: ProviderOption[];

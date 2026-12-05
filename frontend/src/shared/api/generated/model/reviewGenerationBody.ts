@@ -5,7 +5,7 @@
  * Brand image generation (products, banners, review, export).
  * OpenAPI spec version: 0.1.0
  */
-import type { ReviewGenerationBodyStatus } from './reviewGenerationBodyStatus';
+import type { ReviewGenerationBodyStatus } from "./reviewGenerationBodyStatus";
 
 export type ReviewGenerationBody = {
   status: ReviewGenerationBodyStatus;

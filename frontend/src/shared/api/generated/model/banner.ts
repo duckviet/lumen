@@ -5,7 +5,7 @@
  * Brand image generation (products, banners, review, export).
  * OpenAPI spec version: 0.1.0
  */
-import type { BannerText } from './bannerText';
+import type { BannerText } from "./bannerText";
 
 export interface Banner {
   id: string;
