@@ -37,11 +37,15 @@ type Layout struct {
 }
 
 type Template struct {
-	Brand    string `json:"brand"`
-	NoText   string `json:"noText"`
-	People   string `json:"people"`
-	Negative string `json:"negative"`
-	Finish   struct {
+	// Brand opens every prompt. With Style set it is written from the brand kit and the style
+	// (see Resolve) unless BrandCustom: then it is hand-written, like templates made before styles.
+	Brand       string `json:"brand"`
+	Style       *Style `json:"style,omitempty"`
+	BrandCustom bool   `json:"brandCustom,omitempty"`
+	NoText      string `json:"noText"`
+	People      string `json:"people"`
+	Negative    string `json:"negative"`
+	Finish      struct {
 		Grain    float64 `json:"grain"`
 		Vignette float64 `json:"vignette"`
 	} `json:"finish"`
@@ -67,8 +71,13 @@ var namePattern = regexp.MustCompile(`^[a-z0-9_-]{1,40}$`)
 
 // Validate returns a user-facing message for the first problem found.
 func (t Template) Validate() error {
-	if strings.TrimSpace(t.Brand) == "" {
+	if (t.Style == nil || t.BrandCustom) && strings.TrimSpace(t.Brand) == "" {
 		return errors.New("Brand không được để trống")
+	}
+	if t.Style != nil {
+		if err := t.Style.Validate(); err != nil {
+			return err
+		}
 	}
 	if t.Finish.Grain < 0 || t.Finish.Grain > 40 || t.Finish.Vignette < 0 || t.Finish.Vignette > 1 {
 		return errors.New("Grain từ 0 đến 40, vignette từ 0 đến 1")

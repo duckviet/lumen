@@ -20,6 +20,7 @@ import (
 	xdraw "golang.org/x/image/draw"
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/opentype"
+	"golang.org/x/image/font/sfnt"
 	"golang.org/x/image/math/fixed"
 	"golang.org/x/text/unicode/norm"
 
@@ -40,13 +41,89 @@ type Text struct {
 	Note     string `json:"note"`
 }
 
-var (
-	navy      = color.NRGBA{0x0e, 0x24, 0x3d, 0xff}
-	gold      = color.NRGBA{0xcf, 0x9c, 0x51, 0xff}
-	goldLight = color.NRGBA{0xeb, 0xd0, 0xa0, 0xff}
-	ink       = color.NRGBA{0xf4, 0xef, 0xe6, 0xff}
-	shadowCol = color.NRGBA{6, 16, 28, 140} // 0.55 alpha
-)
+// Brand is what the copy is drawn with: a brand kit with its fonts and logo loaded.
+type Brand struct {
+	Primary, Accent, AccentLight, Text color.NRGBA
+	ButtonFill, ButtonText             color.NRGBA
+	ButtonRadius                       float64 // 0 square .. 1 pill
+	Heading, Body, BodyBold, Script    *opentype.Font
+	Logo                               image.Image
+	LogoTint                           bool // paint the logo's alpha in Accent
+}
+
+// Hex parses #RRGGBB; anything else is opaque black.
+func Hex(s string) color.NRGBA {
+	var c color.NRGBA
+	if _, err := fmt.Sscanf(strings.TrimPrefix(s, "#"), "%02x%02x%02x", &c.R, &c.G, &c.B); err != nil {
+		return color.NRGBA{A: 0xff}
+	}
+	c.A = 0xff
+	return c
+}
+
+// Dark reports whether c reads as a dark colour (relative luminance below 0.4).
+func Dark(c color.NRGBA) bool {
+	return 0.2126*float64(c.R)+0.7152*float64(c.G)+0.0722*float64(c.B) < 0.4*255
+}
+
+// BuiltinFont is one of prompt.BuiltinFonts.
+func BuiltinFont(name string) (*opentype.Font, error) {
+	a, err := load()
+	if err != nil {
+		return nil, err
+	}
+	f, ok := a.fonts[name]
+	if !ok {
+		return nil, fmt.Errorf("không có font %q", name)
+	}
+	return f, nil
+}
+
+// ParseFont reads an uploaded TTF/OTF and checks it can set Vietnamese.
+func ParseFont(raw []byte) (*opentype.Font, error) {
+	f, err := opentype.Parse(raw)
+	if err != nil {
+		return nil, fmt.Errorf("không đọc được font: %w", err)
+	}
+	var buf sfnt.Buffer
+	var missing []string
+	for _, r := range vietnamese {
+		if i, err := f.GlyphIndex(&buf, r); err != nil || i == 0 {
+			missing = append(missing, string(r))
+		}
+	}
+	if len(missing) > 0 {
+		return nil, fmt.Errorf("font thiếu %d chữ tiếng Việt, ví dụ: %s", len(missing), strings.Join(missing[:min(8, len(missing))], " "))
+	}
+	return f, nil
+}
+
+// vietnamese is every precomposed letter the overlay needs (text is NFC-normalized before drawing).
+const vietnamese = "ăâđêôơưàảãáạằẳẵắặầẩẫấậèẻẽéẹềểễếệìỉĩíịòỏõóọồổỗốộờởỡớợùủũúụừửữứựỳỷỹýỵĂÂĐÊÔƠƯÀẢÃÁẠẰẲẴẮẶẦẨẪẤẬÈẺẼÉẸỀỂỄẾỆÌỈĨÍỊÒỎÕÓỌỒỔỖỐỘỜỞỠỚỢÙỦŨÚỤỪỬỮỨỰỲỶỸÝỴ"
+
+// DefaultBrand draws the built-in look: prompt.DefaultKit with the embedded fonts and logo.
+func DefaultBrand() (Brand, error) {
+	a, err := load()
+	if err != nil {
+		return Brand{}, err
+	}
+	k := prompt.DefaultKit()
+	return Brand{
+		Primary: Hex(k.Colors.Primary), Accent: Hex(k.Colors.Accent), AccentLight: Hex(k.Colors.AccentLight), Text: Hex(k.Colors.Text),
+		ButtonFill: Hex(k.Button.Fill), ButtonText: Hex(k.Button.Text), ButtonRadius: k.Button.Radius,
+		Heading: a.fonts[k.Fonts.Heading], Body: a.fonts[k.Fonts.Body], BodyBold: a.fonts[k.Fonts.BodyBold], Script: a.fonts[k.Fonts.Script],
+		Logo: a.logo, LogoTint: true,
+	}, nil
+}
+
+// DecodeLogo reads an uploaded PNG logo.
+func DecodeLogo(raw []byte) (image.Image, error) {
+	img, err := png.Decode(bytes.NewReader(raw))
+	if err != nil {
+		return nil, fmt.Errorf("logo phải là file PNG: %w", err)
+	}
+	return img, nil
+}
 
 // SafeZone is the part of a w×h frame still visible when the site crops it (object-fit: cover)
 // to each ratio in alsoShownAt. Percent of the frame.
@@ -92,22 +169,19 @@ func scrimAlpha(z prompt.Box, p float64) float64 {
 }
 
 type assetSet struct {
-	body400, body600, display, script *opentype.Font
-	logo                              image.Image
+	fonts map[string]*opentype.Font
+	logo  image.Image
 }
 
 var load = sync.OnceValues(func() (*assetSet, error) {
-	var a assetSet
-	for _, f := range []struct {
-		dst  **opentype.Font
-		file string
-	}{{&a.body400, "be-vietnam-pro-400"}, {&a.body600, "be-vietnam-pro-600"}, {&a.display, "playfair-display-700"}, {&a.script, "dancing-script-600"}} {
-		raw, err := assets.ReadFile("assets/fonts/" + f.file + ".ttf")
+	a := assetSet{fonts: map[string]*opentype.Font{}}
+	for _, name := range prompt.BuiltinFonts {
+		raw, err := assets.ReadFile("assets/fonts/" + name + ".ttf")
 		if err != nil {
 			return nil, err
 		}
-		if *f.dst, err = opentype.Parse(raw); err != nil {
-			return nil, fmt.Errorf("font %s: %w", f.file, err)
+		if a.fonts[name], err = opentype.Parse(raw); err != nil {
+			return nil, fmt.Errorf("font %s: %w", name, err)
 		}
 	}
 	raw, err := assets.ReadFile("assets/brand-name.png")
@@ -224,15 +298,13 @@ func (b *block) draw(dst draw.Image, x, y float64, src image.Image) {
 	}
 }
 
-// Render draws the scrim, logo and copy over bg at exactly w×h. zone is the text box, percent of the frame.
-func Render(ctx context.Context, bg image.Image, w, h int, zone prompt.Box, t Text) (image.Image, error) {
+// Render draws the scrim, logo and copy over bg at exactly w×h in brand b. zone is the text box, percent of the frame.
+func Render(ctx context.Context, bg image.Image, w, h int, zone prompt.Box, t Text, b Brand) (image.Image, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	a, err := load()
-	if err != nil {
-		return nil, err
-	}
+	navy, gold, goldLight, ink := b.Primary, b.Accent, b.AccentLight, b.Text
+	shadowCol := color.NRGBA{uint8(float64(navy.R) * 0.45), uint8(float64(navy.G) * 0.45), uint8(float64(navy.B) * 0.45), 140} // 0.55 alpha
 	dst := image.NewRGBA(image.Rect(0, 0, w, h))
 	draw.Draw(dst, dst.Bounds(), image.NewUniform(navy), image.Point{}, draw.Src)
 	if bg.Bounds().Size() == dst.Bounds().Size() {
@@ -259,38 +331,38 @@ func Render(ctx context.Context, bg image.Image, w, h int, zone prompt.Box, t Te
 		draw      func(x, y float64)
 	}
 	logoH := u * 5.2
-	items := []item{{h: logoH, mb: u * 0.8, draw: func(x, y float64) { drawLogo(dst, a.logo, x, y, logoH) }}}
+	items := []item{{h: logoH, mb: u * 0.8, draw: func(x, y float64) { drawLogo(dst, b.Logo, x, y, logoH, gold, b.LogoTint) }}}
 	add := func(text string, st style, pad float64, extra func(b *block, x, y float64)) error {
 		if strings.TrimSpace(text) == "" {
 			return nil
 		}
-		b, err := layout(text, st)
+		bl, err := layout(text, st)
 		if err != nil {
 			return err
 		}
-		items = append(items, item{h: b.height() + pad, draw: func(x, y float64) {
+		items = append(items, item{h: bl.height() + pad, draw: func(x, y float64) {
 			if extra != nil {
-				extra(b, x, y)
+				extra(bl, x, y)
 			}
-			b.draw(dst, x, y, image.NewUniform(st.col))
+			bl.draw(dst, x, y, image.NewUniform(st.col))
 		}})
 		return nil
 	}
 	body := func(f *opentype.Font, size, lh float64, c color.NRGBA, maxW float64) style {
 		return style{font: f, size: size, lh: lh, col: c, maxW: maxW}
 	}
-	tagline := body(a.script, u*3.4, 1.15, goldLight, zw)
-	headline := style{font: a.display, size: u * 6.4, lh: 1.08, ls: u * 6.4 * 0.01, col: goldLight, maxW: zw, balance: true}
-	subline := body(a.body600, u*2.4, 1.35, ink, zw)
-	if ch, ok := zeroWidth(a.body600, subline.size); ok {
+	tagline := body(b.Script, u*3.4, 1.15, goldLight, zw)
+	headline := style{font: b.Heading, size: u * 6.4, lh: 1.08, ls: u * 6.4 * 0.01, col: goldLight, maxW: zw, balance: true}
+	subline := body(b.BodyBold, u*2.4, 1.35, ink, zw)
+	if ch, ok := zeroWidth(b.BodyBold, subline.size); ok {
 		subline.maxW = min(zw, 30*ch) // max-width: 30ch
 	}
-	note := body(a.body400, u*1.6, 0, color.NRGBA{ink.R, ink.G, ink.B, 217}, zw) // opacity 0.85
+	note := body(b.Body, u*1.6, 0, color.NRGBA{ink.R, ink.G, ink.B, 217}, zw) // opacity 0.85
 	if err := add(t.Tagline, tagline, tagline.size*0.1, nil); err != nil {
 		return nil, err
 	}
-	if err := add(strings.ToUpper(t.Headline), headline, 0, func(b *block, x, y float64) {
-		textShadow(dst, b, x, y+u*0.3, u*1.6/2)
+	if err := add(strings.ToUpper(t.Headline), headline, 0, func(bl *block, x, y float64) {
+		textShadow(dst, bl, x, y+u*0.3, u*1.6/2, shadowCol)
 	}); err != nil {
 		return nil, err
 	}
@@ -301,14 +373,15 @@ func Render(ctx context.Context, bg image.Image, w, h int, zone prompt.Box, t Te
 		return nil, err
 	}
 	if strings.TrimSpace(t.CTA) != "" {
-		b, err := layout(t.CTA, body(a.body600, u*1.9, 0, navy, math.Inf(1))) // white-space: nowrap
+		cta, err := layout(t.CTA, body(b.BodyBold, u*1.9, 0, b.ButtonText, math.Inf(1))) // white-space: nowrap
 		if err != nil {
 			return nil, err
 		}
 		padY, padX := u*1.1, u*2.8
-		items = append(items, item{h: b.height() + 2*padY, mt: u * 0.8, draw: func(x, y float64) {
-			pill(dst, x, y, b.w+2*padX, b.height()+2*padY, gold)
-			b.draw(dst, x+padX, y+padY, image.NewUniform(navy))
+		items = append(items, item{h: cta.height() + 2*padY, mt: u * 0.8, draw: func(x, y float64) {
+			bh := cta.height() + 2*padY
+			roundRect(dst, x, y, cta.w+2*padX, bh, bh/2*b.ButtonRadius, b.ButtonFill)
+			cta.draw(dst, x+padX, y+padY, image.NewUniform(b.ButtonText))
 		}})
 	}
 
@@ -348,23 +421,27 @@ func blend(dst *image.RGBA, x, y int, c color.NRGBA, cov float64) {
 	dst.Pix[i+3] = uint8(float64(dst.Pix[i+3])*(1-a) + 255*a + 0.5)
 }
 
-// drawLogo paints the logo's alpha in brand gold, h px tall at (x, y).
-func drawLogo(dst *image.RGBA, logo image.Image, x, y, h float64) {
+// drawLogo paints the logo h px tall at (x, y): its alpha in tint, or its own colours.
+func drawLogo(dst *image.RGBA, logo image.Image, x, y, h float64, tint color.NRGBA, tinted bool) {
 	lb := logo.Bounds()
 	r := image.Rect(int(math.Round(x)), int(math.Round(y)), int(math.Round(x+h*float64(lb.Dx())/float64(lb.Dy()))), int(math.Round(y+h)))
+	if !tinted {
+		xdraw.CatmullRom.Scale(dst, r, logo, lb, draw.Over, nil)
+		return
+	}
 	m := image.NewAlpha(r)
 	xdraw.CatmullRom.Scale(m, r, logo, lb, draw.Src, nil)
-	draw.DrawMask(dst, r, image.NewUniform(gold), image.Point{}, m, r.Min, draw.Over)
+	draw.DrawMask(dst, r, image.NewUniform(tint), image.Point{}, m, r.Min, draw.Over)
 }
 
-// pill is a rounded-rect with fully round ends (border-radius: 999px), antialiased.
-func pill(dst *image.RGBA, x, y, w, h float64, c color.NRGBA) {
-	r := h / 2
+// roundRect fills an antialiased rectangle with corner radius r (h/2 = pill ends).
+func roundRect(dst *image.RGBA, x, y, w, h, r float64, c color.NRGBA) {
+	r = max(r, 0.5)
 	for py := int(math.Floor(y)); py < int(math.Ceil(y+h)); py++ {
 		for px := int(math.Floor(x)); px < int(math.Ceil(x+w)); px++ {
 			cx, cy := float64(px)+0.5, float64(py)+0.5
-			qx := max(x+r, min(cx, x+w-r)) // nearest point on the pill's centre line
-			if cov := min(1, r-math.Hypot(cx-qx, cy-(y+r))+0.5); cov > 0 {
+			qx, qy := max(x+r, min(cx, x+w-r)), max(y+r, min(cy, y+h-r)) // nearest point of the inner rectangle
+			if cov := min(1, r-math.Hypot(cx-qx, cy-qy)+0.5); cov > 0 {
 				blend(dst, px, py, c, cov)
 			}
 		}
@@ -372,7 +449,7 @@ func pill(dst *image.RGBA, x, y, w, h float64, c color.NRGBA) {
 }
 
 // textShadow draws b's glyphs at (x, y) blurred with Gaussian std dev sigma (CSS blur radius / 2).
-func textShadow(dst *image.RGBA, b *block, x, y, sigma float64) {
+func textShadow(dst *image.RGBA, b *block, x, y, sigma float64, shadowCol color.NRGBA) {
 	pad := int(math.Ceil(3 * sigma))
 	r := image.Rect(int(x)-pad, int(y)-pad, int(math.Ceil(x+b.w))+pad, int(math.Ceil(y+b.height()))+pad)
 	m := image.NewAlpha(r)

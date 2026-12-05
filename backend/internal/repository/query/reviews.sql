@@ -1,6 +1,6 @@
 -- name: ListReviewItems :many
 -- Final, done images with their product, scene source thumbnail and review (if any).
-SELECT g.id, g.product_id, g.banner_id, g.scene, g.variant, g.render_key, g.render_sha256, g.render_error, g.output_key,
+SELECT g.id, g.product_id, g.banner_id, g.template_id, g.scene, g.variant, g.render_key, g.render_sha256, g.render_error, g.output_key,
        g.prompt, g.model, g.cost_usd, g.created_at,
        coalesce(p.name, b.title)::text AS title, coalesce(p.sku, b.slug)::text AS slug,
        coalesce(src.thumb_key, '')::text AS source_thumb_key,
@@ -19,7 +19,7 @@ LEFT JOIN LATERAL (SELECT ps.key, ps.thumb_key FROM product_sources ps
                    ORDER BY ps.scene = g.scene DESC LIMIT 1) src ON true
 LEFT JOIN reviews r ON r.generation_id = g.id
 LEFT JOIN accounts a ON a.id = r.reviewer_id
-WHERE g.workspace_id = $1 AND g.status = 'done' AND g.quality = 'final'
+WHERE g.workspace_id = $1 AND g.status = 'done' AND g.quality = 'final' AND g.preview_template_id IS NULL
 ORDER BY g.banner_id IS NOT NULL, coalesce(p.name, b.title), g.scene, date_trunc('second', g.created_at) DESC, g.variant;
 
 -- name: GetGenerationForReview :one

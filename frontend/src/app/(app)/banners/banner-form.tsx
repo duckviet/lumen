@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useGetTemplate, useListProducts } from "@/shared/api/generated/api";
+import { useListProducts } from "@/shared/api/generated/api";
 import type { BannerInput, BannerText, Layout } from "@/shared/api/generated/model";
+import { TemplateSelect, useTemplateFor } from "../templates/use-template";
 import { Alert, Button, Field, Select, TextArea, errorMessage } from "@/shared/ui/ui";
 
 export const TEXT_FIELDS: [keyof BannerText, string, string][] = [
@@ -40,17 +41,17 @@ export function LayoutPreview({ layout }: { layout: Layout }) {
 export function BannerForm({ initial, isNew, pending, error, submitLabel, onSubmit }: {
   initial: BannerInput; isNew: boolean; pending: boolean; error: unknown; submitLabel: string; onSubmit: (b: BannerInput) => void;
 }) {
-  const template = useGetTemplate();
   const products = useListProducts();
-  const layouts = template.data?.body.layouts ?? [];
   const [f, setF] = useState<BannerInput>({ productIds: [], text: {}, scene: "", ...initial });
+  const template = useTemplateFor(f.templateId);
+  const layouts = template.data?.body.layouts ?? [];
   const layout = layouts.find((l) => l.name === f.layout) ?? (f.layout ? undefined : layouts[0]);
   const ids = f.productIds ?? [];
   const toggle = (id: string) => setF({ ...f, productIds: ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id].slice(0, 4) });
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    onSubmit({ ...f, layout: f.layout || layout?.name || "" });
+    onSubmit({ ...f, layout: layout?.name ?? f.layout ?? "", templateId: f.templateId || null });
   };
 
   return (
@@ -59,6 +60,7 @@ export function BannerForm({ initial, isNew, pending, error, submitLabel, onSubm
         {isNew && <Field label="Mã banner" required pattern="[a-z0-9][a-z0-9\-]{1,80}" value={f.slug ?? ""} placeholder="Ví dụ: khai-truong"
           hint="Chữ thường không dấu, số và '-'. Dùng để đặt tên file xuất, không đổi được." onChange={(e) => setF({ ...f, slug: e.target.value })} />}
         <Field label="Tên banner" required value={f.title} placeholder="Ví dụ: Khai trương cửa hàng" onChange={(e) => setF({ ...f, title: e.target.value })} />
+        <TemplateSelect value={f.templateId ?? ""} onChange={(templateId) => setF({ ...f, templateId })} hint="Phong cách, layout và brand kit (màu, font, logo) lấy từ template này." />
         <Select label="Layout" value={layout?.name ?? f.layout} onChange={(e) => setF({ ...f, layout: e.target.value })}>
           {!layout && f.layout && <option value={f.layout}>{f.layout} (không còn trong template)</option>}
           {layouts.map((l) => <option key={l.name} value={l.name}>{l.name} · {l.width}×{l.height}{l.overlay ? "" : " · không chữ"}</option>)}

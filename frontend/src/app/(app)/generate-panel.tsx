@@ -64,7 +64,7 @@ export function GeneratePanel({ kind, id, scenes: allScenes = [], defaultVariant
   const overBudget = est ? est.monthSpentUsd + est.estimateUsd > est.budgetUsd : false;
 
   return (
-    <section className="grid gap-6">
+    <section className="@container grid gap-6">
       <div>
         <h2 className="text-lg font-semibold tracking-tight">Tạo ảnh</h2>
         <p className="mt-1 max-w-[70ch] text-sm text-muted">
@@ -73,10 +73,10 @@ export function GeneratePanel({ kind, id, scenes: allScenes = [], defaultVariant
         </p>
       </div>
       {blocked ? <Alert>{blocked}</Alert> : (
-        <div className="grid gap-4 rounded-xl border border-line bg-surface p-5 shadow-card md:grid-cols-[auto_auto_1fr_auto] md:items-end">
+        <div className="grid gap-4 rounded-xl border border-line bg-surface p-5 shadow-card @lg:grid-cols-2 @lg:items-end @3xl:grid-cols-[auto_auto_1fr_auto]">
           <fieldset>
             <legend className="mb-1.5 text-sm font-medium">Chất lượng</legend>
-            <div className="flex rounded-lg border border-line p-0.5">
+            <div className="inline-flex rounded-lg border border-line p-0.5">
               {(["draft", "final"] as const).map((q) => (
                 <button key={q} type="button" aria-pressed={quality === q} onClick={() => setQuality(q)}
                   className={`h-9 rounded-md px-4 text-sm font-medium ${quality === q ? "bg-accent text-accent-ink" : "text-muted hover:text-foreground"}`}>
@@ -91,7 +91,7 @@ export function GeneratePanel({ kind, id, scenes: allScenes = [], defaultVariant
               {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </label>
-          {kind === "banner" ? <span /> : <fieldset>
+          {kind === "banner" ? <span className="hidden @3xl:block" /> : <fieldset className="@lg:col-span-2 @3xl:col-span-1">
             <legend className="mb-1.5 text-sm font-medium">Scene</legend>
             <div className="flex flex-wrap gap-2">
               {allScenes.map((s) => (
@@ -103,18 +103,18 @@ export function GeneratePanel({ kind, id, scenes: allScenes = [], defaultVariant
               ))}
             </div>
           </fieldset>}
-          <Button disabled={!est || est.queued === 0 || overBudget || generate.isPending || !ready}
+          <Button className="@lg:col-span-2 @lg:justify-self-end @3xl:col-span-1" disabled={!est || est.queued === 0 || overBudget || generate.isPending || !ready}
             onClick={() => generate.mutate({ id, data: request })}>
             {generate.isPending ? "Đang xếp hàng…" : est && est.queued > 0 ? `Tạo ${est.queued} ảnh` : "Không có ảnh mới"}
           </Button>
-          <p className="text-sm text-muted md:col-span-4" aria-live="polite">
+          <p className="text-sm text-muted @lg:col-span-2 @3xl:col-span-4" aria-live="polite">
             {estimate.isPending && !est ? "Đang ước tính…" : est && <>
               <span className="font-medium text-foreground">{est.queued} ảnh mới</span>, {est.cached} ảnh đã có. Ước tính {usd(est.estimateUsd)} với {est.model}.
               {" "}Tháng này đã dùng {usd(est.monthSpentUsd)} trên trần {usd(est.budgetUsd)}.
               {overBudget && <span className="text-danger"> Vượt trần: giảm số ảnh hoặc nhờ admin tăng trần.</span>}
             </>}
           </p>
-          <div className="md:col-span-4"><Alert>{errorMessage(generate.error ?? estimate.error)}</Alert></div>
+          <div className="@lg:col-span-2 @3xl:col-span-4"><Alert>{errorMessage(generate.error ?? estimate.error)}</Alert></div>
         </div>
       )}
       <Gallery kind={kind} id={id} aspect={aspect} current={current} onApply={onApply} />
@@ -162,7 +162,7 @@ function Gallery({ kind, id, aspect, current, onApply }: {
               <pre className="mt-2 max-w-3xl whitespace-pre-wrap rounded-lg border border-line bg-surface p-3 text-xs leading-relaxed">{gens[0].prompt}</pre>
             </details>
           </div>
-          <div className={`grid gap-4 ${aspect[0] > aspect[1] * 1.5 ? "md:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-4"}`}>
+          <div className={`grid gap-4 ${aspect[0] > aspect[1] * 1.5 ? "@2xl:grid-cols-2" : "grid-cols-2 @xl:grid-cols-3 @5xl:grid-cols-4"}`}>
             {gens.map((g) => <Tile key={g.id} g={g} aspect={aspect} onOpen={() => setOpen(g.id)} />)}
           </div>
         </div>

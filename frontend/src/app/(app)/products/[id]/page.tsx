@@ -39,24 +39,30 @@ function Editor({ product: p }: { product: Product }) {
     <div className="grid gap-12">
       <PageHeader title={p.name} back={<Link href="/products" className="text-muted hover:text-foreground">← Sản phẩm</Link>}
         description={<span className="flex flex-wrap items-center gap-2"><span className="font-mono">{p.sku}</span>{p.scenes.map((s) => <Badge key={s} tone="accent">{s}</Badge>)}</span>} />
-      <SourceSlots product={p} onChange={refresh} />
-      <Card className="grid gap-6 p-6">
-        <SectionTitle title="Thông tin và fidelity locks" description="Locks là những thứ AI phải giữ đúng như ảnh gốc. Sai số con hay màu vỏ là lỗi khách sẽ khiếu nại." />
-        <div ref={form} className="grid scroll-mt-6 gap-6">
-          <SuggestPanel product={p} onApply={(s) => setDraft({ n: draft.n + 1, values: { ...p, subject: s.subject || p.subject, locks: s.locks.length ? s.locks : p.locks, scenes: s.scenes.length ? s.scenes : p.scenes } })} />
-          {draft.n > 0 && <p role="status" className="text-sm text-muted">Đã điền {draft.from ?? "gợi ý của AI"} vào form. Xem lại rồi bấm Lưu thay đổi.</p>}
-          <ProductForm key={draft.n} isNew={false} initial={draft.values} pending={update.isPending} error={update.error} submitLabel="Lưu thay đổi"
-            onSubmit={(data) => update.mutate({ id: p.id, data })} />
+      {/* xl+: inputs on the left stay in view (sticky) while results scroll on the right, so editing
+          locks and judging images happen side by side. Below xl it is one column in workflow order. */}
+      <div className="grid gap-12 xl:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] xl:items-start xl:gap-8">
+        <div className="grid gap-10 xl:sticky xl:top-6 xl:max-h-[calc(100dvh-3rem)] xl:overflow-y-auto xl:overscroll-contain xl:pr-1 xl:[scrollbar-gutter:stable]">
+          <SourceSlots product={p} onChange={refresh} />
+          <Card className="grid gap-6 p-6">
+            <SectionTitle title="Thông tin và fidelity locks" description="Locks là những thứ AI phải giữ đúng như ảnh gốc. Sai số con hay màu vỏ là lỗi khách sẽ khiếu nại." />
+            <div ref={form} className="grid scroll-mt-6 gap-6">
+              <SuggestPanel product={p} onApply={(s) => setDraft({ n: draft.n + 1, values: { ...p, subject: s.subject || p.subject, locks: s.locks.length ? s.locks : p.locks, scenes: s.scenes.length ? s.scenes : p.scenes } })} />
+              {draft.n > 0 && <p role="status" className="text-sm text-muted">Đã điền {draft.from ?? "gợi ý của AI"} vào form. Xem lại rồi bấm Lưu thay đổi.</p>}
+              <ProductForm key={draft.n} isNew={false} initial={draft.values} pending={update.isPending} error={update.error} submitLabel="Lưu thay đổi"
+                onSubmit={(data) => update.mutate({ id: p.id, data })} />
+            </div>
+          </Card>
         </div>
-      </Card>
-      <GeneratePanel kind="product" id={p.id} scenes={p.scenes} defaultVariants={2} key={p.scenes.join(",")} current={p}
-        onApply={(i) => {
-          setDraft({ n: draft.n + 1, from: "form của ảnh đã chọn", values: { ...p, name: i.name ?? p.name, subject: i.subject, type: i.type, locks: i.locks, accessories: i.accessories, scenes: i.scenes } });
-          form.current?.scrollIntoView({ behavior: "smooth" });
-        }}
-        inputsKey={p.sources.map((x) => x.scene + x.url).join(",")}
-        blocked={p.scenes.length === 0 ? "Sản phẩm chưa chọn scene. Chọn scene trong phần thông tin bên trên."
-          : p.locks.length === 0 ? "Sản phẩm chưa có lock nào (số con, màu vỏ, cách buộc…). Thêm locks bên trên rồi mới tạo ảnh." : undefined} />
+        <GeneratePanel kind="product" id={p.id} scenes={p.scenes} defaultVariants={2} key={p.scenes.join(",")} current={p}
+          onApply={(i) => {
+            setDraft({ n: draft.n + 1, from: "form của ảnh đã chọn", values: { ...p, name: i.name ?? p.name, subject: i.subject, type: i.type, locks: i.locks, accessories: i.accessories, scenes: i.scenes, templateId: i.templateId === undefined ? p.templateId : i.templateId } });
+            form.current?.scrollIntoView({ behavior: "smooth" });
+          }}
+          inputsKey={p.sources.map((x) => x.scene + x.url).join(",")}
+          blocked={p.scenes.length === 0 ? "Sản phẩm chưa chọn scene. Chọn scene trong phần thông tin sản phẩm."
+            : p.locks.length === 0 ? "Sản phẩm chưa có lock nào (số con, màu vỏ, cách buộc…). Thêm locks rồi mới tạo ảnh." : undefined} />
+      </div>
       <section className="border-t border-line pt-6">
         <h2 className="text-lg font-semibold">Xoá sản phẩm</h2>
         <p className="mt-1 text-sm text-muted">Xoá thông tin sản phẩm. Ảnh đã lưu trên R2 vẫn còn.</p>

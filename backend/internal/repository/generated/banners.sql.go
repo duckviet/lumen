@@ -13,9 +13,9 @@ import (
 )
 
 const createBanner = `-- name: CreateBanner :one
-INSERT INTO banners (workspace_id, slug, title, layout, scene, product_ids, text)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, workspace_id, slug, title, layout, scene, product_ids, text, created_at, updated_at
+INSERT INTO banners (workspace_id, slug, title, layout, scene, product_ids, text, template_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+RETURNING id, workspace_id, slug, title, layout, scene, product_ids, text, created_at, updated_at, template_id
 `
 
 type CreateBannerParams struct {
@@ -26,6 +26,7 @@ type CreateBannerParams struct {
 	Scene       string
 	ProductIds  []uuid.UUID
 	Text        json.RawMessage
+	TemplateID  *uuid.UUID
 }
 
 func (q *Queries) CreateBanner(ctx context.Context, arg CreateBannerParams) (Banner, error) {
@@ -37,6 +38,7 @@ func (q *Queries) CreateBanner(ctx context.Context, arg CreateBannerParams) (Ban
 		arg.Scene,
 		arg.ProductIds,
 		arg.Text,
+		arg.TemplateID,
 	)
 	var i Banner
 	err := row.Scan(
@@ -50,6 +52,7 @@ func (q *Queries) CreateBanner(ctx context.Context, arg CreateBannerParams) (Ban
 		&i.Text,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.TemplateID,
 	)
 	return i, err
 }
@@ -72,7 +75,7 @@ func (q *Queries) DeleteBanner(ctx context.Context, arg DeleteBannerParams) (int
 }
 
 const getBanner = `-- name: GetBanner :one
-SELECT id, workspace_id, slug, title, layout, scene, product_ids, text, created_at, updated_at FROM banners WHERE id = $1 AND workspace_id = $2
+SELECT id, workspace_id, slug, title, layout, scene, product_ids, text, created_at, updated_at, template_id FROM banners WHERE id = $1 AND workspace_id = $2
 `
 
 type GetBannerParams struct {
@@ -94,12 +97,13 @@ func (q *Queries) GetBanner(ctx context.Context, arg GetBannerParams) (Banner, e
 		&i.Text,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.TemplateID,
 	)
 	return i, err
 }
 
 const listBannerGenerations = `-- name: ListBannerGenerations :many
-SELECT id, workspace_id, job_id, product_id, scene, variant, quality, provider, model, width, height, prompt, template_version, input_keys, input_hashes, cache_key, status, error, attempts, output_key, estimate_usd, cost_usd, cost_estimated, created_at, started_at, finished_at, render_key, render_sha256, render_finish, render_error, rendered_at, banner_id, inputs FROM generations
+SELECT id, workspace_id, job_id, product_id, scene, variant, quality, provider, model, width, height, prompt, template_version, input_keys, input_hashes, cache_key, status, error, attempts, output_key, estimate_usd, cost_usd, cost_estimated, created_at, started_at, finished_at, render_key, render_sha256, render_finish, render_error, rendered_at, banner_id, inputs, template_id, preview_template_id FROM generations
 WHERE banner_id = $1 AND workspace_id = $2
 ORDER BY scene, quality DESC, date_trunc('second', created_at) DESC, variant
 `
@@ -152,6 +156,8 @@ func (q *Queries) ListBannerGenerations(ctx context.Context, arg ListBannerGener
 			&i.RenderedAt,
 			&i.BannerID,
 			&i.Inputs,
+			&i.TemplateID,
+			&i.PreviewTemplateID,
 		); err != nil {
 			return nil, err
 		}
@@ -164,7 +170,7 @@ func (q *Queries) ListBannerGenerations(ctx context.Context, arg ListBannerGener
 }
 
 const listBanners = `-- name: ListBanners :many
-SELECT id, workspace_id, slug, title, layout, scene, product_ids, text, created_at, updated_at FROM banners WHERE workspace_id = $1 ORDER BY title
+SELECT id, workspace_id, slug, title, layout, scene, product_ids, text, created_at, updated_at, template_id FROM banners WHERE workspace_id = $1 ORDER BY title
 `
 
 func (q *Queries) ListBanners(ctx context.Context, workspaceID uuid.UUID) ([]Banner, error) {
@@ -187,6 +193,7 @@ func (q *Queries) ListBanners(ctx context.Context, workspaceID uuid.UUID) ([]Ban
 			&i.Text,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.TemplateID,
 		); err != nil {
 			return nil, err
 		}
@@ -199,7 +206,7 @@ func (q *Queries) ListBanners(ctx context.Context, workspaceID uuid.UUID) ([]Ban
 }
 
 const listDoneGenerationsOfBanner = `-- name: ListDoneGenerationsOfBanner :many
-SELECT id, workspace_id, job_id, product_id, scene, variant, quality, provider, model, width, height, prompt, template_version, input_keys, input_hashes, cache_key, status, error, attempts, output_key, estimate_usd, cost_usd, cost_estimated, created_at, started_at, finished_at, render_key, render_sha256, render_finish, render_error, rendered_at, banner_id, inputs FROM generations WHERE banner_id = $1 AND workspace_id = $2 AND status = 'done' ORDER BY created_at
+SELECT id, workspace_id, job_id, product_id, scene, variant, quality, provider, model, width, height, prompt, template_version, input_keys, input_hashes, cache_key, status, error, attempts, output_key, estimate_usd, cost_usd, cost_estimated, created_at, started_at, finished_at, render_key, render_sha256, render_finish, render_error, rendered_at, banner_id, inputs, template_id, preview_template_id FROM generations WHERE banner_id = $1 AND workspace_id = $2 AND status = 'done' ORDER BY created_at
 `
 
 type ListDoneGenerationsOfBannerParams struct {
@@ -250,6 +257,8 @@ func (q *Queries) ListDoneGenerationsOfBanner(ctx context.Context, arg ListDoneG
 			&i.RenderedAt,
 			&i.BannerID,
 			&i.Inputs,
+			&i.TemplateID,
+			&i.PreviewTemplateID,
 		); err != nil {
 			return nil, err
 		}
@@ -263,9 +272,9 @@ func (q *Queries) ListDoneGenerationsOfBanner(ctx context.Context, arg ListDoneG
 
 const updateBanner = `-- name: UpdateBanner :one
 UPDATE banners
-SET title = $3, layout = $4, scene = $5, product_ids = $6, text = $7, updated_at = now()
+SET title = $3, layout = $4, scene = $5, product_ids = $6, text = $7, template_id = $8, updated_at = now()
 WHERE id = $1 AND workspace_id = $2
-RETURNING id, workspace_id, slug, title, layout, scene, product_ids, text, created_at, updated_at
+RETURNING id, workspace_id, slug, title, layout, scene, product_ids, text, created_at, updated_at, template_id
 `
 
 type UpdateBannerParams struct {
@@ -276,6 +285,7 @@ type UpdateBannerParams struct {
 	Scene       string
 	ProductIds  []uuid.UUID
 	Text        json.RawMessage
+	TemplateID  *uuid.UUID
 }
 
 func (q *Queries) UpdateBanner(ctx context.Context, arg UpdateBannerParams) (Banner, error) {
@@ -287,6 +297,7 @@ func (q *Queries) UpdateBanner(ctx context.Context, arg UpdateBannerParams) (Ban
 		arg.Scene,
 		arg.ProductIds,
 		arg.Text,
+		arg.TemplateID,
 	)
 	var i Banner
 	err := row.Scan(
@@ -300,6 +311,7 @@ func (q *Queries) UpdateBanner(ctx context.Context, arg UpdateBannerParams) (Ban
 		&i.Text,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.TemplateID,
 	)
 	return i, err
 }

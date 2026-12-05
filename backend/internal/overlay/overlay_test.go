@@ -59,7 +59,7 @@ func TestRenderDrawsTextInZoneOnly(t *testing.T) {
 	for i := range bg.Pix {
 		bg.Pix[i] = 255 // white
 	}
-	out, err := Render(context.Background(), bg, 800, 500, prompt.Box{X: 5, Y: 12, W: 52, H: 76}, Text{Headline: "Giao hàng nhanh", Subline: "Trong 2 giờ"})
+	out, err := Render(context.Background(), bg, 800, 500, prompt.Box{X: 5, Y: 12, W: 52, H: 76}, Text{Headline: "Giao hàng nhanh", Subline: "Trong 2 giờ"}, mustBrand(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,5 +83,29 @@ func TestRenderDrawsTextInZoneOnly(t *testing.T) {
 	}
 	if gold < 500 {
 		t.Fatalf("headline not drawn: %d gold pixels", gold)
+	}
+}
+
+func mustBrand(t *testing.T) Brand {
+	t.Helper()
+	b, err := DefaultBrand()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
+func TestBuiltinFontsSetVietnamese(t *testing.T) {
+	for _, name := range prompt.BuiltinFonts {
+		raw, err := assets.ReadFile("assets/fonts/" + name + ".ttf")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := ParseFont(raw); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if Hex("#0e243d") != (color.NRGBA{0x0e, 0x24, 0x3d, 0xff}) || !Dark(Hex("#0e243d")) || Dark(Hex("#f4efe6")) {
+		t.Fatal("hex / dark")
 	}
 }

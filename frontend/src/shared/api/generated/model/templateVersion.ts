@@ -8,6 +8,17 @@
 import type { Template } from "./template";
 
 export interface TemplateVersion {
+  id: string;
+  name: string;
+  tags: string[];
+  /**
+   * null = the built-in kit
+   * @nullable
+   */
+  brandKitId: string | null;
+  isDefault: boolean;
+  archived: boolean;
+  coverUrl: string;
   version: number;
   body: Template;
   note: string;

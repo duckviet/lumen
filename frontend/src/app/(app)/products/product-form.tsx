@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useGetTemplate } from "@/shared/api/generated/api";
+import { TemplateSelect, useTemplateFor } from "../templates/use-template";
 import type { ProductInput } from "@/shared/api/generated/model";
 import { Alert, Button, Field, Select, TextArea, errorMessage } from "@/shared/ui/ui";
 
@@ -26,21 +26,22 @@ export function ProductForm({ initial, isNew, pending, error, submitLabel, onSub
     type: initial.type ?? "",
     locks: (initial.locks ?? []).join("\n"),
     accessories: initial.accessories ?? "",
+    templateId: initial.templateId ?? "",
   });
   const [scenes, setScenes] = useState<string[]>(initial.scenes ?? []);
-  const template = useGetTemplate();
+  const template = useTemplateFor(f.templateId);
   const known = template.data?.body.scenes ?? [];
   const toggle = (name: string) => setScenes(scenes.includes(name) ? scenes.filter((s) => s !== name) : [...scenes, name]);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    onSubmit({ sku: f.sku, name: f.name, subject: f.subject, type: f.type, locks: lines(f.locks), accessories: f.accessories, scenes });
+    onSubmit({ sku: f.sku, name: f.name, subject: f.subject, type: f.type, locks: lines(f.locks), accessories: f.accessories, scenes, templateId: f.templateId || null });
   };
 
   return (
-    <form onSubmit={submit} className="grid gap-5">
-      <div className="grid gap-5 md:grid-cols-2 md:items-start">
+    <form onSubmit={submit} className="@container grid gap-5">
+      <div className="grid gap-5 @xl:grid-cols-2 @xl:items-start">
         {isNew && (
           <Field label="SKU" required pattern="[a-z0-9][a-z0-9\-]{1,80}" value={f.sku} onChange={set("sku")}
             hint="Chữ thường không dấu, số và '-'. Không đổi được sau khi tạo." placeholder="Ví dụ: cua-thit-ca-mau" />
@@ -52,11 +53,12 @@ export function ProductForm({ initial, isNew, pending, error, submitLabel, onSub
           {TYPES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
           {f.type && !TYPES.some(([v]) => v === f.type) && <option value={f.type}>{f.type}</option>}
         </Select>
+        <TemplateSelect value={f.templateId} onChange={(templateId) => setF({ ...f, templateId })} hint="Phong cách ảnh và danh sách scene lấy từ template này." />
       </div>
       <TextArea label="Fidelity locks" rows={6} value={f.locks} onChange={set("locks")}
         hint="Mỗi dòng một ràng buộc AI phải giữ đúng như ảnh gốc: số con, màu vỏ, hoa văn, dây buộc, tư thế."
         placeholder={"Ví dụ:\nexactly three crabs in the bamboo basket\nglossy dark olive-green shells, raw live color, NOT cooked orange-red"} />
-      <div className="grid gap-5 md:grid-cols-2 md:items-start">
+      <div className="grid gap-5 @xl:grid-cols-2 @xl:items-start">
         <Field label="Phụ kiện" value={f.accessories} onChange={set("accessories")} placeholder="Ví dụ: crushed ice and a few kumquat halves" />
         <fieldset className="grid gap-1.5">
           <legend className="mb-1.5 text-sm font-medium">Scene</legend>

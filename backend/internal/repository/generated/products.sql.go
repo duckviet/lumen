@@ -12,9 +12,9 @@ import (
 )
 
 const createProduct = `-- name: CreateProduct :one
-INSERT INTO products (workspace_id, sku, name, subject, type, locks, accessories, scenes)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-RETURNING id, workspace_id, sku, name, subject, type, locks, accessories, scenes, created_at, updated_at
+INSERT INTO products (workspace_id, sku, name, subject, type, locks, accessories, scenes, template_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+RETURNING id, workspace_id, sku, name, subject, type, locks, accessories, scenes, created_at, updated_at, template_id
 `
 
 type CreateProductParams struct {
@@ -26,6 +26,7 @@ type CreateProductParams struct {
 	Locks       []string
 	Accessories string
 	Scenes      []string
+	TemplateID  *uuid.UUID
 }
 
 func (q *Queries) CreateProduct(ctx context.Context, arg CreateProductParams) (Product, error) {
@@ -38,6 +39,7 @@ func (q *Queries) CreateProduct(ctx context.Context, arg CreateProductParams) (P
 		arg.Locks,
 		arg.Accessories,
 		arg.Scenes,
+		arg.TemplateID,
 	)
 	var i Product
 	err := row.Scan(
@@ -52,6 +54,7 @@ func (q *Queries) CreateProduct(ctx context.Context, arg CreateProductParams) (P
 		&i.Scenes,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.TemplateID,
 	)
 	return i, err
 }
@@ -91,7 +94,7 @@ func (q *Queries) DeleteProductSource(ctx context.Context, arg DeleteProductSour
 }
 
 const getProduct = `-- name: GetProduct :one
-SELECT id, workspace_id, sku, name, subject, type, locks, accessories, scenes, created_at, updated_at FROM products WHERE id = $1 AND workspace_id = $2
+SELECT id, workspace_id, sku, name, subject, type, locks, accessories, scenes, created_at, updated_at, template_id FROM products WHERE id = $1 AND workspace_id = $2
 `
 
 type GetProductParams struct {
@@ -114,6 +117,7 @@ func (q *Queries) GetProduct(ctx context.Context, arg GetProductParams) (Product
 		&i.Scenes,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.TemplateID,
 	)
 	return i, err
 }
@@ -173,7 +177,7 @@ func (q *Queries) ListProductSources(ctx context.Context, workspaceID uuid.UUID)
 }
 
 const listProducts = `-- name: ListProducts :many
-SELECT id, workspace_id, sku, name, subject, type, locks, accessories, scenes, created_at, updated_at FROM products WHERE workspace_id = $1 ORDER BY name
+SELECT id, workspace_id, sku, name, subject, type, locks, accessories, scenes, created_at, updated_at, template_id FROM products WHERE workspace_id = $1 ORDER BY name
 `
 
 func (q *Queries) ListProducts(ctx context.Context, workspaceID uuid.UUID) ([]Product, error) {
@@ -197,6 +201,7 @@ func (q *Queries) ListProducts(ctx context.Context, workspaceID uuid.UUID) ([]Pr
 			&i.Scenes,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.TemplateID,
 		); err != nil {
 			return nil, err
 		}
@@ -245,9 +250,9 @@ func (q *Queries) ListSourcesOfProduct(ctx context.Context, productID uuid.UUID)
 
 const updateProduct = `-- name: UpdateProduct :one
 UPDATE products
-SET name = $3, subject = $4, type = $5, locks = $6, accessories = $7, scenes = $8, updated_at = now()
+SET name = $3, subject = $4, type = $5, locks = $6, accessories = $7, scenes = $8, template_id = $9, updated_at = now()
 WHERE id = $1 AND workspace_id = $2
-RETURNING id, workspace_id, sku, name, subject, type, locks, accessories, scenes, created_at, updated_at
+RETURNING id, workspace_id, sku, name, subject, type, locks, accessories, scenes, created_at, updated_at, template_id
 `
 
 type UpdateProductParams struct {
@@ -259,6 +264,7 @@ type UpdateProductParams struct {
 	Locks       []string
 	Accessories string
 	Scenes      []string
+	TemplateID  *uuid.UUID
 }
 
 func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (Product, error) {
@@ -271,6 +277,7 @@ func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (P
 		arg.Locks,
 		arg.Accessories,
 		arg.Scenes,
+		arg.TemplateID,
 	)
 	var i Product
 	err := row.Scan(
@@ -285,6 +292,7 @@ func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (P
 		&i.Scenes,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.TemplateID,
 	)
 	return i, err
 }

@@ -250,8 +250,287 @@ paths:
           description: Prompt
           content:
             application/json:
-              schema: { type: object, required: [prompt], properties: { prompt: { type: string } } }
+              schema: { $ref: "#/components/schemas/PromptPreview" }
         "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/templates:
+    get:
+      operationId: listTemplates
+      tags: [template]
+      summary: Template library (the default first, archived last)
+      responses:
+        "200": { description: Templates, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/TemplateSummary" } } } } }
+    post:
+      operationId: createTemplate
+      tags: [template]
+      summary: Admin only; from a body (AI), a copy (fromId) or the default with styles on
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/CreateTemplateRequest" } } }
+      responses:
+        "201": { description: Created with version 1, content: { application/json: { schema: { $ref: "#/components/schemas/TemplateVersion" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/templates/style-options:
+    get:
+      operationId: getStyleOptions
+      tags: [template]
+      responses:
+        "200": { description: Catalogue, content: { application/json: { schema: { $ref: "#/components/schemas/StyleCatalog" } } } }
+  /api/v1/templates/analyze:
+    post:
+      operationId: analyzeStyle
+      tags: [template]
+      summary: Admin only; AI drafts style settings from a reference image and/or a description. Saves nothing.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                image: { type: string, format: binary }
+                description: { type: string, maxLength: 1000 }
+                custom: { type: string, description: "JSON array of the template's custom StyleOption, kept in the result" }
+      responses:
+        "200": { description: Draft, content: { application/json: { schema: { $ref: "#/components/schemas/StyleAnalysis" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /api/v1/templates/overlay-sample:
+    post:
+      operationId: overlaySample
+      tags: [template]
+      summary: Free; banner copy drawn on a plain background with a layout and a brand kit (half size PNG)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [layout]
+              properties:
+                layout: { $ref: "#/components/schemas/Layout" }
+                text: { $ref: "#/components/schemas/BannerText" }
+                templateId: { type: string, format: uuid, description: "Use this template's kit" }
+                brandKitId: { type: string, format: uuid }
+                kit: { $ref: "#/components/schemas/BrandKit" }
+      responses:
+        "200": { description: PNG, content: { image/png: { schema: { type: string, format: binary } } } }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/templates/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getTemplateById
+      tags: [template]
+      responses:
+        "200": { description: Current version, content: { application/json: { schema: { $ref: "#/components/schemas/TemplateVersion" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+    put:
+      operationId: saveTemplateById
+      tags: [template]
+      summary: Admin only; appends a new version
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { $ref: "#/components/schemas/Template" }
+                note: { type: string }
+      responses:
+        "200": { description: Saved version, content: { application/json: { schema: { $ref: "#/components/schemas/TemplateVersion" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateTemplateMeta
+      tags: [template]
+      summary: Admin only; name, tags, brand kit, archived (the default cannot be archived)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/TemplateMetaInput" } } }
+      responses:
+        "200": { description: Meta, content: { application/json: { schema: { $ref: "#/components/schemas/TemplateVersion" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/templates/{id}/default:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: setDefaultTemplate
+      tags: [template]
+      summary: Admin only; products and banners without their own template use it
+      responses:
+        "200": { description: Meta, content: { application/json: { schema: { $ref: "#/components/schemas/TemplateVersion" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/templates/{id}/cover:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: setTemplateCover
+      tags: [template]
+      summary: Admin only; one of the template's finished previews becomes its card picture
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [generationId], properties: { generationId: { type: string, format: uuid } } } } }
+      responses:
+        "200": { description: Meta, content: { application/json: { schema: { $ref: "#/components/schemas/TemplateVersion" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/templates/{id}/versions:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: listTemplateVersionsById
+      tags: [template]
+      responses:
+        "200": { description: Newest first, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/TemplateVersionSummary" } } } } }
+  /api/v1/templates/{id}/versions/{version}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: version, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    get:
+      operationId: getTemplateVersionById
+      tags: [template]
+      responses:
+        "200": { description: Version, content: { application/json: { schema: { $ref: "#/components/schemas/TemplateVersion" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/templates/{id}/preview:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: previewTemplatePrompt
+      tags: [template]
+      summary: Final prompt for a product and scene with this template's kit, from an unsaved body when given
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/PromptPreviewRequest" } } }
+      responses:
+        "200": { description: Prompt, content: { application/json: { schema: { $ref: "#/components/schemas/PromptPreview" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/templates/{id}/previews:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: listTemplatePreviews
+      tags: [template]
+      summary: Latest illustration images (newest first, at most 60); inputs.body is the body each was made from
+      responses:
+        "200": { description: Images, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Generation" } } } } }
+    post:
+      operationId: generateTemplatePreview
+      tags: [template]
+      summary: Admin only; draft illustrations of a real product in an (unsaved) body. Never reviewed or exported.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/PreviewRequest" } } }
+      responses:
+        "202": { description: Queued, content: { application/json: { schema: { $ref: "#/components/schemas/GenerateResult" } } } }
+        "200": { description: Nothing new, content: { application/json: { schema: { $ref: "#/components/schemas/GenerateResult" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/templates/{id}/previews/estimate:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: estimateTemplatePreview
+      tags: [template]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/PreviewRequest" } } }
+      responses:
+        "200": { description: Estimate, content: { application/json: { schema: { $ref: "#/components/schemas/GenerateResult" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/brand-kits:
+    get:
+      operationId: listBrandKits
+      tags: [brand]
+      responses:
+        "200": { description: Kits, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/BrandKitSummary" } } } } }
+    post:
+      operationId: createBrandKit
+      tags: [brand]
+      summary: Admin only; from the built-in look or a copy of another kit
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string }, fromId: { type: string, format: uuid } } } } }
+      responses:
+        "201": { description: Kit, content: { application/json: { schema: { $ref: "#/components/schemas/BrandKitVersion" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/brand-kits/default:
+    get:
+      operationId: getDefaultBrandKit
+      tags: [brand]
+      summary: The built-in kit used by templates without one
+      responses:
+        "200": { description: Kit, content: { application/json: { schema: { $ref: "#/components/schemas/BrandKitVersion" } } } }
+  /api/v1/brand-kits/assets:
+    post:
+      operationId: uploadBrandAsset
+      tags: [brand]
+      summary: Admin only; a PNG logo or a TTF/OTF font that sets Vietnamese (5 MB max)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [kind, file]
+              properties:
+                kind: { type: string, enum: [logo, font] }
+                file: { type: string, format: binary }
+      responses:
+        "201": { description: Stored, content: { application/json: { schema: { $ref: "#/components/schemas/BrandAsset" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+  /api/v1/brand-kits/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getBrandKit
+      tags: [brand]
+      responses:
+        "200": { description: Current version, content: { application/json: { schema: { $ref: "#/components/schemas/BrandKitVersion" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+    put:
+      operationId: saveBrandKit
+      tags: [brand]
+      summary: Admin only; appends a version. Templates using the kit change their next prompts and banner renders.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [body], properties: { body: { $ref: "#/components/schemas/BrandKit" }, note: { type: string } } } } }
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/BrandKitVersion" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: renameBrandKit
+      tags: [brand]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string } } } } }
+      responses:
+        "200": { description: Renamed, content: { application/json: { schema: { $ref: "#/components/schemas/BrandKitSummary" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+  /api/v1/brand-kits/{id}/versions:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: listBrandKitVersions
+      tags: [brand]
+      responses:
+        "200": { description: Newest first, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/TemplateVersionSummary" } } } } }
+  /api/v1/brand-kits/{id}/versions/{version}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: version, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    get:
+      operationId: getBrandKitVersion
+      tags: [brand]
+      responses:
+        "200": { description: Version, content: { application/json: { schema: { $ref: "#/components/schemas/BrandKitVersion" } } } }
         "404": { $ref: "#/components/responses/Error" }
   /api/v1/settings:
     get:
@@ -603,9 +882,10 @@ components:
         locks: { type: array, items: { type: string } }
         accessories: { type: string }
         scenes: { type: array, items: { type: string } }
+        templateId: { type: [string, "null"], format: uuid, description: "null = the workspace default template" }
     Product:
       type: object
-      required: [id, sku, name, subject, type, locks, accessories, scenes, sources, updatedAt]
+      required: [id, sku, name, subject, type, locks, accessories, scenes, templateId, sources, updatedAt]
       properties:
         id: { type: string, format: uuid }
         sku: { type: string }
@@ -615,6 +895,7 @@ components:
         locks: { type: array, items: { type: string } }
         accessories: { type: string }
         scenes: { type: array, items: { type: string } }
+        templateId: { type: [string, "null"], format: uuid, description: "null = the workspace default template" }
         sources: { type: array, items: { $ref: "#/components/schemas/Source" } }
         updatedAt: { type: string, format: date-time }
     Box:
@@ -646,11 +927,56 @@ components:
           type: array
           description: Other aspect ratios the same image is cropped to, e.g. [[21, 9]]
           items: { type: array, items: { type: integer }, minItems: 2, maxItems: 2 }
+    StyleOption:
+      type: object
+      required: [group, id, label, prompt]
+      properties:
+        group: { type: string }
+        id: { type: string }
+        label: { type: string }
+        prompt: { type: string, description: "English sentence (accessories: noun phrase) for the image model" }
+        ai: { type: boolean, description: "Proposed by the AI analyzer" }
+    StyleGroup:
+      type: object
+      required: [id, label, multi]
+      properties:
+        id: { type: string }
+        label: { type: string }
+        multi: { type: boolean }
+    Style:
+      type: object
+      required: [background, light, warmth, intensity, mood, composition, colors, accessories]
+      properties:
+        background: { type: string }
+        light: { type: string }
+        warmth: { type: integer, minimum: -2, maximum: 2 }
+        intensity: { type: integer, minimum: -2, maximum: 2 }
+        mood: { type: string }
+        composition: { type: string }
+        colors: { type: array, items: { type: string } }
+        accessories: { type: array, items: { type: string } }
+        custom: { type: array, items: { $ref: "#/components/schemas/StyleOption" } }
+    StyleCatalog:
+      type: object
+      required: [groups, options, fonts]
+      properties:
+        groups: { type: array, items: { $ref: "#/components/schemas/StyleGroup" } }
+        options: { type: array, items: { $ref: "#/components/schemas/StyleOption" } }
+        fonts: { type: array, items: { type: string }, description: Built-in font names }
+    StyleAnalysis:
+      type: object
+      required: [style, name, summary]
+      properties:
+        style: { $ref: "#/components/schemas/Style" }
+        name: { type: string }
+        summary: { type: string }
     Template:
       type: object
       required: [brand, noText, people, negative, finish, scenes, layouts, checklists]
       properties:
-        brand: { type: string }
+        brand: { type: string, description: "Written from the kit and style unless brandCustom (or no style)" }
+        style: { $ref: "#/components/schemas/Style" }
+        brandCustom: { type: boolean }
         noText: { type: string }
         people: { type: string }
         negative: { type: string }
@@ -671,12 +997,142 @@ components:
             cover: { type: array, items: { type: string } }
     TemplateVersion:
       type: object
-      required: [version, body, note]
+      required: [id, name, tags, brandKitId, isDefault, archived, coverUrl, version, body, note]
       properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        tags: { type: array, items: { type: string } }
+        brandKitId: { type: [string, "null"], format: uuid, description: "null = the built-in kit" }
+        isDefault: { type: boolean }
+        archived: { type: boolean }
+        coverUrl: { type: string }
         version: { type: integer }
         body: { $ref: "#/components/schemas/Template" }
         note: { type: string }
         createdAt: { type: string, format: date-time }
+    TemplateSummary:
+      type: object
+      required: [id, name, tags, brandKitId, isDefault, archived, coverUrl, version, products, banners, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        tags: { type: array, items: { type: string } }
+        brandKitId: { type: [string, "null"], format: uuid }
+        isDefault: { type: boolean }
+        archived: { type: boolean }
+        coverUrl: { type: string }
+        version: { type: integer }
+        products: { type: integer, description: Products using it }
+        banners: { type: integer, description: Banners using it }
+        createdAt: { type: string, format: date-time }
+    TemplateMetaInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 80 }
+        tags: { type: array, items: { type: string } }
+        brandKitId: { type: [string, "null"], format: uuid }
+        archived: { type: boolean }
+    CreateTemplateRequest:
+      allOf:
+        - $ref: "#/components/schemas/TemplateMetaInput"
+        - type: object
+          properties:
+            fromId: { type: string, format: uuid }
+            body: { $ref: "#/components/schemas/Template" }
+            note: { type: string }
+    PromptPreviewRequest:
+      type: object
+      required: [productId, scene]
+      properties:
+        body: { $ref: "#/components/schemas/Template" }
+        productId: { type: string, format: uuid }
+        scene: { type: string }
+    PromptPreview:
+      type: object
+      required: [prompt, brand]
+      properties:
+        prompt: { type: string }
+        brand: { type: string, description: The resolved brand block }
+    PreviewRequest:
+      type: object
+      required: [quality, productId]
+      properties:
+        quality: { $ref: "#/components/schemas/Quality" }
+        productId: { type: string, format: uuid }
+        body: { $ref: "#/components/schemas/Template" }
+        scenes: { type: array, items: { type: string } }
+        variants: { type: integer, minimum: 1, maximum: 10, default: 1 }
+    BrandKit:
+      type: object
+      required: [colors, logo, fonts, button, prompt, negative]
+      properties:
+        colors:
+          type: object
+          required: [primary, accent, accentLight, text]
+          properties:
+            primary: { type: string, description: "#RRGGBB scrim behind the copy" }
+            accent: { type: string, description: Logo tint }
+            accentLight: { type: string, description: Tagline and headline }
+            text: { type: string, description: Subline and note }
+        logo:
+          type: object
+          required: [light, dark, tint]
+          properties:
+            light: { type: string, description: "Storage key; empty = built-in logo" }
+            dark: { type: string }
+            tint: { type: boolean }
+        fonts:
+          type: object
+          required: [heading, body, bodyBold, script]
+          properties:
+            heading: { type: string }
+            body: { type: string }
+            bodyBold: { type: string }
+            script: { type: string }
+        button:
+          type: object
+          required: [fill, text, radius]
+          properties:
+            fill: { type: string }
+            text: { type: string }
+            radius: { type: number, minimum: 0, maximum: 1 }
+        prompt: { type: string }
+        negative: { type: string }
+    NamedRef:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+    BrandKitVersion:
+      type: object
+      required: [id, name, version, body, note, templates, assets]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        version: { type: integer }
+        body: { $ref: "#/components/schemas/BrandKit" }
+        note: { type: string }
+        createdAt: { type: string, format: date-time }
+        templates: { type: array, items: { $ref: "#/components/schemas/NamedRef" } }
+        assets: { type: object, additionalProperties: { type: string }, description: Storage key to public URL }
+    BrandKitSummary:
+      type: object
+      required: [id, name, version, templates, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        version: { type: integer }
+        templates: { type: integer }
+        createdAt: { type: string, format: date-time }
+    BrandAsset:
+      type: object
+      required: [key, url, name]
+      properties:
+        key: { type: string }
+        url: { type: string }
+        name: { type: string }
     TemplateVersionSummary:
       type: object
       required: [version, note, author, createdAt]
@@ -738,7 +1194,7 @@ components:
         model: { type: string }
     Generation:
       type: object
-      required: [id, scene, variant, quality, status, error, url, model, width, height, prompt, templateVersion, costUsd, createdAt, renderUrl, renderError, renderStale]
+      required: [id, scene, variant, quality, status, error, url, model, width, height, prompt, templateId, templateVersion, costUsd, createdAt, renderUrl, renderError, renderStale]
       properties:
         id: { type: string, format: uuid }
         scene: { type: string }
@@ -751,6 +1207,7 @@ components:
         width: { type: integer }
         height: { type: integer }
         prompt: { type: string }
+        templateId: { type: string, format: uuid }
         templateVersion: { type: integer }
         costUsd: { type: number }
         createdAt: { type: string, format: date-time }
@@ -760,8 +1217,12 @@ components:
         inputs: { $ref: "#/components/schemas/GenerationInputs" }
     GenerationInputs:
       type: object
-      description: "The product form (name..scenes) or banner form (title..text) when the image was queued; absent for older images"
+      description: "The product form (name..scenes) or banner form (title..text) when the image was queued; for a template preview body/productId/productName; absent for older images"
       properties:
+        templateId: { type: [string, "null"], format: uuid }
+        body: { $ref: "#/components/schemas/Template" }
+        productId: { type: string, format: uuid }
+        productName: { type: string }
         name: { type: string }
         subject: { type: string }
         type: { type: string }
@@ -820,9 +1281,10 @@ components:
         scene: { type: string, description: "What the image shows; English works best" }
         productIds: { type: array, items: { type: string, format: uuid }, maxItems: 4 }
         text: { $ref: "#/components/schemas/BannerText" }
+        templateId: { type: [string, "null"], format: uuid, description: "null = the workspace default template" }
     Banner:
       type: object
-      required: [id, slug, title, layout, scene, productIds, text, updatedAt]
+      required: [id, slug, title, layout, scene, productIds, text, templateId, updatedAt]
       properties:
         id: { type: string, format: uuid }
         slug: { type: string }
@@ -831,6 +1293,7 @@ components:
         scene: { type: string }
         productIds: { type: array, items: { type: string, format: uuid } }
         text: { $ref: "#/components/schemas/BannerText" }
+        templateId: { type: [string, "null"], format: uuid }
         updatedAt: { type: string, format: date-time }
     Suggestion:
       type: object

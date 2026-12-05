@@ -16,6 +16,7 @@ export async function apiClient<T>(url: string, init?: RequestInit): Promise<T> 
   headers.set("X-Lumen-Request", "1"); // required by the API on writes (CSRF guard)
   const res = await fetch(url, { credentials: "same-origin", ...init, headers });
   if (res.status === 204) return undefined as T;
+  if (res.ok && res.headers.get("content-type")?.startsWith("image/")) return (await res.blob()) as T; // overlay samples
   const body: unknown = await res.json().catch(() => null);
   if (!res.ok) {
     const err = (body as { error?: { code?: string; message?: string } } | null)?.error;

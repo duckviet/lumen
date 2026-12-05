@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { FishIcon, FlagBannerIcon, GearSixIcon, ListIcon, SealCheckIcon, SignOutIcon, SquaresFourIcon, SwatchesIcon, UsersThreeIcon, XIcon } from "@phosphor-icons/react";
+import { FishIcon, FlagBannerIcon, GearSixIcon, ListIcon, PaletteIcon, SealCheckIcon, SignOutIcon, SquaresFourIcon, SwatchesIcon, UsersThreeIcon, XIcon } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import { ApiError } from "@/shared/api/api-client";
 import { useGetMe, useGetUsage, useListReviewItems, useLogout } from "@/shared/api/generated/api";
@@ -17,6 +17,7 @@ const NAV: { href: string; label: string; icon: Icon; admin?: boolean }[] = [
   { href: "/banners", label: "Banner", icon: FlagBannerIcon },
   { href: "/review", label: "Duyệt ảnh", icon: SealCheckIcon },
   { href: "/templates", label: "Template", icon: SwatchesIcon },
+  { href: "/brand", label: "Brand kit", icon: PaletteIcon },
   { href: "/settings", label: "Cài đặt", icon: GearSixIcon },
   { href: "/accounts", label: "Tài khoản", icon: UsersThreeIcon, admin: true },
 ];

@@ -89,24 +89,30 @@ func (o *OpenAI) Suggest(ctx context.Context, r Request) (Suggestion, error) {
 			map[string]any{"type": "input_text", "text": "Photo for scene: " + p.Scene},
 			map[string]any{"type": "input_image", "image_url": "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(p.JPEG), "detail": "high"})
 	}
+	var out Suggestion
+	return out, o.respond(ctx, content, "product_locks", schema, &out)
+}
+
+// respond sends one user message to the Responses API with a strict JSON schema and decodes the answer into out.
+func (o *OpenAI) respond(ctx context.Context, content []map[string]any, name string, schema map[string]any, out any) error {
 	body, _ := json.Marshal(map[string]any{
 		"model": o.Model,
 		"input": []map[string]any{{"role": "user", "content": content}},
-		"text":  map[string]any{"format": map[string]any{"type": "json_schema", "name": "product_locks", "schema": schema, "strict": true}},
+		"text":  map[string]any{"format": map[string]any{"type": "json_schema", "name": name, "schema": schema, "strict": true}},
 	})
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, o.BaseURL+"/responses", bytes.NewReader(body))
 	if err != nil {
-		return Suggestion{}, err
+		return err
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+o.APIKey)
 	res, err := o.HTTP.Do(req)
 	if err != nil {
-		return Suggestion{}, err
+		return err
 	}
 	defer res.Body.Close()
 	raw, _ := io.ReadAll(res.Body)
-	var out struct {
+	var parsed struct {
 		Output []struct {
 			Content []struct {
 				Type    string `json:"type"`
@@ -118,29 +124,28 @@ func (o *OpenAI) Suggest(ctx context.Context, r Request) (Suggestion, error) {
 			Message string `json:"message"`
 		} `json:"error"`
 	}
-	_ = json.Unmarshal(raw, &out)
+	_ = json.Unmarshal(raw, &parsed)
 	if res.StatusCode != http.StatusOK {
 		msg := string(raw)
-		if out.Error != nil {
-			msg = out.Error.Message
+		if parsed.Error != nil {
+			msg = parsed.Error.Message
 		}
-		return Suggestion{}, fmt.Errorf("OpenAI %d: %s", res.StatusCode, msg)
+		return fmt.Errorf("OpenAI %d: %s", res.StatusCode, msg)
 	}
-	for _, item := range out.Output {
+	for _, item := range parsed.Output {
 		for _, c := range item.Content {
 			if c.Refusal != "" {
-				return Suggestion{}, errors.New("model từ chối: " + c.Refusal)
+				return errors.New("model từ chối: " + c.Refusal)
 			}
 			if c.Type == "output_text" {
-				var s Suggestion
-				if err := json.Unmarshal([]byte(c.Text), &s); err != nil {
-					return Suggestion{}, fmt.Errorf("model trả JSON lỗi: %w", err)
+				if err := json.Unmarshal([]byte(c.Text), out); err != nil {
+					return fmt.Errorf("model trả JSON lỗi: %w", err)
 				}
-				return s, nil
+				return nil
 			}
 		}
 	}
-	return Suggestion{}, errors.New("model không trả kết quả")
+	return errors.New("model không trả kết quả")
 }
 
 // Clean keeps only known scenes and non-empty strings, so a sloppy answer cannot reach the form.

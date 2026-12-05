@@ -65,18 +65,19 @@ func (a *API) ListReviewItems(c *gin.Context) {
 		internal(c, err)
 		return
 	}
-	tpl, err := imagegen.LoadTemplate(ctx, a.Q, ws)
-	if err != nil {
-		internal(c, err)
-		return
-	}
+	tpls := imagegen.Templates{Q: a.Q}
 	filter := c.Query("status")
 	out := []ReviewItem{}
 	for _, r := range rows {
 		if r.RenderKey == "" {
 			continue // nothing to review until the deliverable exists
 		}
-		kind, checklist, l := reviewKind(tpl, r.ProductID != nil, r.Scene)
+		tpl, err := tpls.Get(ctx, ws, r.TemplateID)
+		if err != nil {
+			internal(c, err)
+			return
+		}
+		kind, checklist, l := reviewKind(tpl.Body, r.ProductID != nil, r.Scene)
 		owner := r.ProductID
 		if owner == nil {
 			owner = r.BannerID
@@ -164,12 +165,12 @@ func (a *API) ReviewGeneration(c *gin.Context) {
 	exportKey := ""
 	if in.Status == "approved" {
 		// QA is mandatory: every item of the checklist for this kind of image must be ticked.
-		tpl, _, err := a.currentTemplate(ctx, acc.WorkspaceID)
+		tpl, err := imagegen.LoadTemplate(ctx, a.Q, acc.WorkspaceID, g.TemplateID)
 		if err != nil {
 			internal(c, err)
 			return
 		}
-		_, checklist, _ := reviewKind(tpl, g.ProductID != nil, g.Scene)
+		_, checklist, _ := reviewKind(tpl.Body, g.ProductID != nil, g.Scene)
 		for _, item := range checklist {
 			if !slices.Contains(in.Checks, item) {
 				fail(c, http.StatusBadRequest, "checklist_incomplete", "Chưa tick: "+item)

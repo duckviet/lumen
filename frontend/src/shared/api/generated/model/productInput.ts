@@ -16,4 +16,9 @@ export interface ProductInput {
   locks?: string[];
   accessories?: string;
   scenes?: string[];
+  /**
+   * null = the workspace default template
+   * @nullable
+   */
+  templateId?: string | null;
 }

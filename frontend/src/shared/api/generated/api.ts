@@ -23,10 +23,16 @@ import type {
 
 import type {
   Account,
+  AnalyzeStyleBody,
   Banner,
   BannerInput,
+  BrandAsset,
+  BrandKitSummary,
+  BrandKitVersion,
   ChangePasswordRequest,
   CreateAccountRequest,
+  CreateBrandKitBody,
+  CreateTemplateRequest,
   ErrorResponse,
   GenerateRequest,
   GenerateResult,
@@ -34,22 +40,34 @@ import type {
   GetUsage200,
   ListReviewItemsParams,
   LoginRequest,
-  PreviewPrompt200,
+  OverlaySampleBody,
   PreviewPromptBody,
+  PreviewRequest,
   Product,
   ProductInput,
+  PromptPreview,
+  PromptPreviewRequest,
+  RenameBrandKitBody,
   RenderBanner200,
   RenderProduct200,
   ReviewGenerationBody,
   ReviewItem,
+  SaveBrandKitBody,
   SaveTemplateBody,
+  SaveTemplateByIdBody,
+  SetTemplateCoverBody,
   Settings,
   SettingsInput,
   Status,
+  StyleAnalysis,
+  StyleCatalog,
   Suggestion,
+  TemplateMetaInput,
+  TemplateSummary,
   TemplateVersion,
   TemplateVersionSummary,
   UpdateAccountRequest,
+  UploadBrandAssetBody,
   UploadSourceBody,
 } from "./model";
 
@@ -132,14 +150,14 @@ export function useGetHealthReady<
     query: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getHealthReady>>, TError, TData>
     > &
-    Pick<
-      DefinedInitialDataOptions<
-        Awaited<ReturnType<typeof getHealthReady>>,
-        TError,
-        Awaited<ReturnType<typeof getHealthReady>>
-      >,
-      "initialData"
-    >;
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getHealthReady>>,
+          TError,
+          Awaited<ReturnType<typeof getHealthReady>>
+        >,
+        "initialData"
+      >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
@@ -154,14 +172,14 @@ export function useGetHealthReady<
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getHealthReady>>, TError, TData>
     > &
-    Pick<
-      UndefinedInitialDataOptions<
-        Awaited<ReturnType<typeof getHealthReady>>,
-        TError,
-        Awaited<ReturnType<typeof getHealthReady>>
-      >,
-      "initialData"
-    >;
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getHealthReady>>,
+          TError,
+          Awaited<ReturnType<typeof getHealthReady>>
+        >,
+        "initialData"
+      >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
@@ -452,14 +470,14 @@ export function useGetMe<
     query: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>
     > &
-    Pick<
-      DefinedInitialDataOptions<
-        Awaited<ReturnType<typeof getMe>>,
-        TError,
-        Awaited<ReturnType<typeof getMe>>
-      >,
-      "initialData"
-    >;
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMe>>,
+          TError,
+          Awaited<ReturnType<typeof getMe>>
+        >,
+        "initialData"
+      >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
@@ -474,14 +492,14 @@ export function useGetMe<
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>
     > &
-    Pick<
-      UndefinedInitialDataOptions<
-        Awaited<ReturnType<typeof getMe>>,
-        TError,
-        Awaited<ReturnType<typeof getMe>>
-      >,
-      "initialData"
-    >;
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMe>>,
+          TError,
+          Awaited<ReturnType<typeof getMe>>
+        >,
+        "initialData"
+      >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
@@ -696,14 +714,14 @@ export function useListAccounts<
     query: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof listAccounts>>, TError, TData>
     > &
-    Pick<
-      DefinedInitialDataOptions<
-        Awaited<ReturnType<typeof listAccounts>>,
-        TError,
-        Awaited<ReturnType<typeof listAccounts>>
-      >,
-      "initialData"
-    >;
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAccounts>>,
+          TError,
+          Awaited<ReturnType<typeof listAccounts>>
+        >,
+        "initialData"
+      >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
@@ -718,14 +736,14 @@ export function useListAccounts<
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof listAccounts>>, TError, TData>
     > &
-    Pick<
-      UndefinedInitialDataOptions<
-        Awaited<ReturnType<typeof listAccounts>>,
-        TError,
-        Awaited<ReturnType<typeof listAccounts>>
-      >,
-      "initialData"
-    >;
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAccounts>>,
+          TError,
+          Awaited<ReturnType<typeof listAccounts>>
+        >,
+        "initialData"
+      >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
@@ -1066,14 +1084,14 @@ export function useListProducts<
     query: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof listProducts>>, TError, TData>
     > &
-    Pick<
-      DefinedInitialDataOptions<
-        Awaited<ReturnType<typeof listProducts>>,
-        TError,
-        Awaited<ReturnType<typeof listProducts>>
-      >,
-      "initialData"
-    >;
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProducts>>,
+          TError,
+          Awaited<ReturnType<typeof listProducts>>
+        >,
+        "initialData"
+      >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
@@ -1088,14 +1106,14 @@ export function useListProducts<
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof listProducts>>, TError, TData>
     > &
-    Pick<
-      UndefinedInitialDataOptions<
-        Awaited<ReturnType<typeof listProducts>>,
-        TError,
-        Awaited<ReturnType<typeof listProducts>>
-      >,
-      "initialData"
-    >;
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProducts>>,
+          TError,
+          Awaited<ReturnType<typeof listProducts>>
+        >,
+        "initialData"
+      >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
@@ -1315,14 +1333,14 @@ export function useGetProduct<
     query: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getProduct>>, TError, TData>
     > &
-    Pick<
-      DefinedInitialDataOptions<
-        Awaited<ReturnType<typeof getProduct>>,
-        TError,
-        Awaited<ReturnType<typeof getProduct>>
-      >,
-      "initialData"
-    >;
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProduct>>,
+          TError,
+          Awaited<ReturnType<typeof getProduct>>
+        >,
+        "initialData"
+      >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
@@ -1338,14 +1356,14 @@ export function useGetProduct<
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getProduct>>, TError, TData>
     > &
-    Pick<
-      UndefinedInitialDataOptions<
-        Awaited<ReturnType<typeof getProduct>>,
-        TError,
-        Awaited<ReturnType<typeof getProduct>>
-      >,
-      "initialData"
-    >;
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProduct>>,
+          TError,
+          Awaited<ReturnType<typeof getProduct>>
+        >,
+        "initialData"
+      >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
@@ -1839,14 +1857,14 @@ export function useGetTemplate<
     query: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getTemplate>>, TError, TData>
     > &
-    Pick<
-      DefinedInitialDataOptions<
-        Awaited<ReturnType<typeof getTemplate>>,
-        TError,
-        Awaited<ReturnType<typeof getTemplate>>
-      >,
-      "initialData"
-    >;
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTemplate>>,
+          TError,
+          Awaited<ReturnType<typeof getTemplate>>
+        >,
+        "initialData"
+      >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
@@ -1861,14 +1879,14 @@ export function useGetTemplate<
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getTemplate>>, TError, TData>
     > &
-    Pick<
-      UndefinedInitialDataOptions<
-        Awaited<ReturnType<typeof getTemplate>>,
-        TError,
-        Awaited<ReturnType<typeof getTemplate>>
-      >,
-      "initialData"
-    >;
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTemplate>>,
+          TError,
+          Awaited<ReturnType<typeof getTemplate>>
+        >,
+        "initialData"
+      >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
@@ -2097,14 +2115,14 @@ export function useListTemplateVersions<
         TData
       >
     > &
-    Pick<
-      DefinedInitialDataOptions<
-        Awaited<ReturnType<typeof listTemplateVersions>>,
-        TError,
-        Awaited<ReturnType<typeof listTemplateVersions>>
-      >,
-      "initialData"
-    >;
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTemplateVersions>>,
+          TError,
+          Awaited<ReturnType<typeof listTemplateVersions>>
+        >,
+        "initialData"
+      >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
@@ -2123,14 +2141,14 @@ export function useListTemplateVersions<
         TData
       >
     > &
-    Pick<
-      UndefinedInitialDataOptions<
-        Awaited<ReturnType<typeof listTemplateVersions>>,
-        TError,
-        Awaited<ReturnType<typeof listTemplateVersions>>
-      >,
-      "initialData"
-    >;
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTemplateVersions>>,
+          TError,
+          Awaited<ReturnType<typeof listTemplateVersions>>
+        >,
+        "initialData"
+      >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
@@ -2226,7 +2244,7 @@ export const getGetTemplateVersionQueryOptions = <
   const queryFn: QueryFunction<
     Awaited<ReturnType<typeof getTemplateVersion>>
   > = ({ signal }) =>
-      getTemplateVersion(version, { signal, ...requestOptions });
+    getTemplateVersion(version, { signal, ...requestOptions });
 
   return {
     queryKey,
@@ -2258,14 +2276,14 @@ export function useGetTemplateVersion<
         TData
       >
     > &
-    Pick<
-      DefinedInitialDataOptions<
-        Awaited<ReturnType<typeof getTemplateVersion>>,
-        TError,
-        Awaited<ReturnType<typeof getTemplateVersion>>
-      >,
-      "initialData"
-    >;
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTemplateVersion>>,
+          TError,
+          Awaited<ReturnType<typeof getTemplateVersion>>
+        >,
+        "initialData"
+      >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
@@ -2285,14 +2303,14 @@ export function useGetTemplateVersion<
         TData
       >
     > &
-    Pick<
-      UndefinedInitialDataOptions<
-        Awaited<ReturnType<typeof getTemplateVersion>>,
-        TError,
-        Awaited<ReturnType<typeof getTemplateVersion>>
-      >,
-      "initialData"
-    >;
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTemplateVersion>>,
+          TError,
+          Awaited<ReturnType<typeof getTemplateVersion>>
+        >,
+        "initialData"
+      >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
@@ -2358,7 +2376,7 @@ export const getPreviewPromptUrl = () => {
 export const previewPrompt = async (
   previewPromptBody: PreviewPromptBody,
   options?: Parameters<typeof apiClient>[1],
-): Promise<PreviewPrompt200> => {
+): Promise<PromptPreview> => {
   const getHeaders = (
     h?: NonNullable<RequestInit["headers"]>,
   ): Record<string, string | readonly string[]> => {
@@ -2380,7 +2398,7 @@ export const previewPrompt = async (
     }
     return headers;
   };
-  return apiClient<PreviewPrompt200>(getPreviewPromptUrl(), {
+  return apiClient<PromptPreview>(getPreviewPromptUrl(), {
     ...options,
     method: "POST",
     headers: {
@@ -2466,6 +2484,3344 @@ export const usePreviewPrompt = <
   return useMutation(getPreviewPromptMutationOptions(options), queryClient);
 };
 
+export const getListTemplatesUrl = () => {
+  return `/api/v1/templates`;
+};
+
+/**
+ * @summary Template library (the default first, archived last)
+ */
+export const listTemplates = async (
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TemplateSummary[]> => {
+  return apiClient<TemplateSummary[]>(getListTemplatesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListTemplatesQueryKey = () => {
+  return [`/api/v1/templates`] as const;
+};
+
+export const getListTemplatesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listTemplates>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof listTemplates>>, TError, TData>
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListTemplatesQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listTemplates>>> = ({
+    signal,
+  }) => listTemplates({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listTemplates>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListTemplatesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listTemplates>>
+>;
+export type ListTemplatesQueryError = ErrorType<unknown>;
+
+export function useListTemplates<
+  TData = Awaited<ReturnType<typeof listTemplates>>,
+  TError = ErrorType<unknown>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listTemplates>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTemplates>>,
+          TError,
+          Awaited<ReturnType<typeof listTemplates>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useListTemplates<
+  TData = Awaited<ReturnType<typeof listTemplates>>,
+  TError = ErrorType<unknown>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listTemplates>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTemplates>>,
+          TError,
+          Awaited<ReturnType<typeof listTemplates>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useListTemplates<
+  TData = Awaited<ReturnType<typeof listTemplates>>,
+  TError = ErrorType<unknown>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listTemplates>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Template library (the default first, archived last)
+ */
+
+export function useListTemplates<
+  TData = Awaited<ReturnType<typeof listTemplates>>,
+  TError = ErrorType<unknown>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listTemplates>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListTemplatesQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateTemplateUrl = () => {
+  return `/api/v1/templates`;
+};
+
+/**
+ * @summary Admin only; from a body (AI), a copy (fromId) or the default with styles on
+ */
+export const createTemplate = async (
+  createTemplateRequest: CreateTemplateRequest,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TemplateVersion> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<
+      string | readonly string[] | undefined
+    >(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return apiClient<TemplateVersion>(getCreateTemplateUrl(), {
+    ...options,
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...getHeaders(options?.headers),
+    },
+    body: JSON.stringify(createTemplateRequest),
+  });
+};
+
+export const getCreateTemplateMutationKey = () => ["createTemplate"] as const;
+
+export const getCreateTemplateMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createTemplate>>,
+    TError,
+    CreateTemplateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createTemplate>>,
+  TError,
+  CreateTemplateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateTemplateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createTemplate>>,
+    CreateTemplateMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createTemplate(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateTemplateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createTemplate>>
+>;
+export type CreateTemplateMutationBody = BodyType<CreateTemplateRequest>;
+export type CreateTemplateMutationError = ErrorType<ErrorResponse>;
+export type CreateTemplateMutationVariables = {
+  data: BodyType<CreateTemplateRequest>;
+};
+
+/**
+ * @summary Admin only; from a body (AI), a copy (fromId) or the default with styles on
+ */
+export const useCreateTemplate = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createTemplate>>,
+      TError,
+      CreateTemplateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createTemplate>>,
+  TError,
+  CreateTemplateMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreateTemplateMutationOptions(options), queryClient);
+};
+
+export const getGetStyleOptionsUrl = () => {
+  return `/api/v1/templates/style-options`;
+};
+
+export const getStyleOptions = async (
+  options?: Parameters<typeof apiClient>[1],
+): Promise<StyleCatalog> => {
+  return apiClient<StyleCatalog>(getGetStyleOptionsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetStyleOptionsQueryKey = () => {
+  return [`/api/v1/templates/style-options`] as const;
+};
+
+export const getGetStyleOptionsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getStyleOptions>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof getStyleOptions>>, TError, TData>
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetStyleOptionsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getStyleOptions>>> = ({
+    signal,
+  }) => getStyleOptions({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getStyleOptions>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetStyleOptionsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getStyleOptions>>
+>;
+export type GetStyleOptionsQueryError = ErrorType<unknown>;
+
+export function useGetStyleOptions<
+  TData = Awaited<ReturnType<typeof getStyleOptions>>,
+  TError = ErrorType<unknown>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStyleOptions>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStyleOptions>>,
+          TError,
+          Awaited<ReturnType<typeof getStyleOptions>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetStyleOptions<
+  TData = Awaited<ReturnType<typeof getStyleOptions>>,
+  TError = ErrorType<unknown>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStyleOptions>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStyleOptions>>,
+          TError,
+          Awaited<ReturnType<typeof getStyleOptions>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetStyleOptions<
+  TData = Awaited<ReturnType<typeof getStyleOptions>>,
+  TError = ErrorType<unknown>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStyleOptions>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+
+export function useGetStyleOptions<
+  TData = Awaited<ReturnType<typeof getStyleOptions>>,
+  TError = ErrorType<unknown>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStyleOptions>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetStyleOptionsQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getAnalyzeStyleUrl = () => {
+  return `/api/v1/templates/analyze`;
+};
+
+/**
+ * @summary Admin only; AI drafts style settings from a reference image and/or a description. Saves nothing.
+ */
+export const analyzeStyle = async (
+  analyzeStyleBody: AnalyzeStyleBody,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<StyleAnalysis> => {
+  const formData = new FormData();
+  if (analyzeStyleBody.image !== undefined) {
+    formData.append(`image`, analyzeStyleBody.image);
+  }
+  if (analyzeStyleBody.description !== undefined) {
+    formData.append(`description`, analyzeStyleBody.description);
+  }
+  if (analyzeStyleBody.custom !== undefined) {
+    formData.append(`custom`, analyzeStyleBody.custom);
+  }
+
+  return apiClient<StyleAnalysis>(getAnalyzeStyleUrl(), {
+    ...options,
+    method: "POST",
+    body: formData,
+  });
+};
+
+export const getAnalyzeStyleMutationKey = () => ["analyzeStyle"] as const;
+
+export const getAnalyzeStyleMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeStyle>>,
+    TError,
+    AnalyzeStyleMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof analyzeStyle>>,
+  TError,
+  AnalyzeStyleMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAnalyzeStyleMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof analyzeStyle>>,
+    AnalyzeStyleMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return analyzeStyle(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AnalyzeStyleMutationResult = NonNullable<
+  Awaited<ReturnType<typeof analyzeStyle>>
+>;
+export type AnalyzeStyleMutationBody = BodyType<AnalyzeStyleBody>;
+export type AnalyzeStyleMutationError = ErrorType<ErrorResponse>;
+export type AnalyzeStyleMutationVariables = {
+  data: BodyType<AnalyzeStyleBody>;
+};
+
+/**
+ * @summary Admin only; AI drafts style settings from a reference image and/or a description. Saves nothing.
+ */
+export const useAnalyzeStyle = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof analyzeStyle>>,
+      TError,
+      AnalyzeStyleMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof analyzeStyle>>,
+  TError,
+  AnalyzeStyleMutationVariables,
+  TContext
+> => {
+  return useMutation(getAnalyzeStyleMutationOptions(options), queryClient);
+};
+
+export const getOverlaySampleUrl = () => {
+  return `/api/v1/templates/overlay-sample`;
+};
+
+/**
+ * @summary Free; banner copy drawn on a plain background with a layout and a brand kit (half size PNG)
+ */
+export const overlaySample = async (
+  overlaySampleBody: OverlaySampleBody,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<Blob> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<
+      string | readonly string[] | undefined
+    >(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return apiClient<Blob>(getOverlaySampleUrl(), {
+    ...options,
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...getHeaders(options?.headers),
+    },
+    body: JSON.stringify(overlaySampleBody),
+  });
+};
+
+export const getOverlaySampleMutationKey = () => ["overlaySample"] as const;
+
+export const getOverlaySampleMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof overlaySample>>,
+    TError,
+    OverlaySampleMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof overlaySample>>,
+  TError,
+  OverlaySampleMutationVariables,
+  TContext
+> => {
+  const mutationKey = getOverlaySampleMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof overlaySample>>,
+    OverlaySampleMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return overlaySample(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type OverlaySampleMutationResult = NonNullable<
+  Awaited<ReturnType<typeof overlaySample>>
+>;
+export type OverlaySampleMutationBody = BodyType<OverlaySampleBody>;
+export type OverlaySampleMutationError = ErrorType<ErrorResponse>;
+export type OverlaySampleMutationVariables = {
+  data: BodyType<OverlaySampleBody>;
+};
+
+/**
+ * @summary Free; banner copy drawn on a plain background with a layout and a brand kit (half size PNG)
+ */
+export const useOverlaySample = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof overlaySample>>,
+      TError,
+      OverlaySampleMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof overlaySample>>,
+  TError,
+  OverlaySampleMutationVariables,
+  TContext
+> => {
+  return useMutation(getOverlaySampleMutationOptions(options), queryClient);
+};
+
+export const getGetTemplateByIdUrl = (id: string) => {
+  return `/api/v1/templates/${id}`;
+};
+
+export const getTemplateById = async (
+  id: string,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TemplateVersion> => {
+  return apiClient<TemplateVersion>(getGetTemplateByIdUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetTemplateByIdQueryKey = (id: string) => {
+  return [`/api/v1/templates/${id}`] as const;
+};
+
+export const getGetTemplateByIdQueryOptions = <
+  TData = Awaited<ReturnType<typeof getTemplateById>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getTemplateById>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetTemplateByIdQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getTemplateById>>> = ({
+    signal,
+  }) => getTemplateById(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getTemplateById>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetTemplateByIdQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getTemplateById>>
+>;
+export type GetTemplateByIdQueryError = ErrorType<ErrorResponse>;
+
+export function useGetTemplateById<
+  TData = Awaited<ReturnType<typeof getTemplateById>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getTemplateById>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTemplateById>>,
+          TError,
+          Awaited<ReturnType<typeof getTemplateById>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetTemplateById<
+  TData = Awaited<ReturnType<typeof getTemplateById>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getTemplateById>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTemplateById>>,
+          TError,
+          Awaited<ReturnType<typeof getTemplateById>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetTemplateById<
+  TData = Awaited<ReturnType<typeof getTemplateById>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getTemplateById>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+
+export function useGetTemplateById<
+  TData = Awaited<ReturnType<typeof getTemplateById>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getTemplateById>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetTemplateByIdQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getSaveTemplateByIdUrl = (id: string) => {
+  return `/api/v1/templates/${id}`;
+};
+
+/**
+ * @summary Admin only; appends a new version
+ */
+export const saveTemplateById = async (
+  id: string,
+  saveTemplateByIdBody: SaveTemplateByIdBody,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TemplateVersion> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<
+      string | readonly string[] | undefined
+    >(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return apiClient<TemplateVersion>(getSaveTemplateByIdUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      ...getHeaders(options?.headers),
+    },
+    body: JSON.stringify(saveTemplateByIdBody),
+  });
+};
+
+export const getSaveTemplateByIdMutationKey = () =>
+  ["saveTemplateById"] as const;
+
+export const getSaveTemplateByIdMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveTemplateById>>,
+    TError,
+    SaveTemplateByIdMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof saveTemplateById>>,
+  TError,
+  SaveTemplateByIdMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSaveTemplateByIdMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof saveTemplateById>>,
+    SaveTemplateByIdMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return saveTemplateById(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SaveTemplateByIdMutationResult = NonNullable<
+  Awaited<ReturnType<typeof saveTemplateById>>
+>;
+export type SaveTemplateByIdMutationBody = BodyType<SaveTemplateByIdBody>;
+export type SaveTemplateByIdMutationError = ErrorType<ErrorResponse>;
+export type SaveTemplateByIdMutationVariables = {
+  id: string;
+  data: BodyType<SaveTemplateByIdBody>;
+};
+
+/**
+ * @summary Admin only; appends a new version
+ */
+export const useSaveTemplateById = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof saveTemplateById>>,
+      TError,
+      SaveTemplateByIdMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof saveTemplateById>>,
+  TError,
+  SaveTemplateByIdMutationVariables,
+  TContext
+> => {
+  return useMutation(getSaveTemplateByIdMutationOptions(options), queryClient);
+};
+
+export const getUpdateTemplateMetaUrl = (id: string) => {
+  return `/api/v1/templates/${id}`;
+};
+
+/**
+ * @summary Admin only; name, tags, brand kit, archived (the default cannot be archived)
+ */
+export const updateTemplateMeta = async (
+  id: string,
+  templateMetaInput: TemplateMetaInput,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TemplateVersion> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<
+      string | readonly string[] | undefined
+    >(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return apiClient<TemplateVersion>(getUpdateTemplateMetaUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      ...getHeaders(options?.headers),
+    },
+    body: JSON.stringify(templateMetaInput),
+  });
+};
+
+export const getUpdateTemplateMetaMutationKey = () =>
+  ["updateTemplateMeta"] as const;
+
+export const getUpdateTemplateMetaMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateTemplateMeta>>,
+    TError,
+    UpdateTemplateMetaMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateTemplateMeta>>,
+  TError,
+  UpdateTemplateMetaMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateTemplateMetaMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateTemplateMeta>>,
+    UpdateTemplateMetaMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateTemplateMeta(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateTemplateMetaMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateTemplateMeta>>
+>;
+export type UpdateTemplateMetaMutationBody = BodyType<TemplateMetaInput>;
+export type UpdateTemplateMetaMutationError = ErrorType<ErrorResponse>;
+export type UpdateTemplateMetaMutationVariables = {
+  id: string;
+  data: BodyType<TemplateMetaInput>;
+};
+
+/**
+ * @summary Admin only; name, tags, brand kit, archived (the default cannot be archived)
+ */
+export const useUpdateTemplateMeta = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateTemplateMeta>>,
+      TError,
+      UpdateTemplateMetaMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateTemplateMeta>>,
+  TError,
+  UpdateTemplateMetaMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUpdateTemplateMetaMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getSetDefaultTemplateUrl = (id: string) => {
+  return `/api/v1/templates/${id}/default`;
+};
+
+/**
+ * @summary Admin only; products and banners without their own template use it
+ */
+export const setDefaultTemplate = async (
+  id: string,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TemplateVersion> => {
+  return apiClient<TemplateVersion>(getSetDefaultTemplateUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getSetDefaultTemplateMutationKey = () =>
+  ["setDefaultTemplate"] as const;
+
+export const getSetDefaultTemplateMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setDefaultTemplate>>,
+    TError,
+    SetDefaultTemplateMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setDefaultTemplate>>,
+  TError,
+  SetDefaultTemplateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSetDefaultTemplateMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setDefaultTemplate>>,
+    SetDefaultTemplateMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return setDefaultTemplate(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetDefaultTemplateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setDefaultTemplate>>
+>;
+
+export type SetDefaultTemplateMutationError = ErrorType<ErrorResponse>;
+export type SetDefaultTemplateMutationVariables = { id: string };
+
+/**
+ * @summary Admin only; products and banners without their own template use it
+ */
+export const useSetDefaultTemplate = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setDefaultTemplate>>,
+      TError,
+      SetDefaultTemplateMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof setDefaultTemplate>>,
+  TError,
+  SetDefaultTemplateMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getSetDefaultTemplateMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getSetTemplateCoverUrl = (id: string) => {
+  return `/api/v1/templates/${id}/cover`;
+};
+
+/**
+ * @summary Admin only; one of the template's finished previews becomes its card picture
+ */
+export const setTemplateCover = async (
+  id: string,
+  setTemplateCoverBody: SetTemplateCoverBody,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TemplateVersion> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<
+      string | readonly string[] | undefined
+    >(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return apiClient<TemplateVersion>(getSetTemplateCoverUrl(id), {
+    ...options,
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...getHeaders(options?.headers),
+    },
+    body: JSON.stringify(setTemplateCoverBody),
+  });
+};
+
+export const getSetTemplateCoverMutationKey = () =>
+  ["setTemplateCover"] as const;
+
+export const getSetTemplateCoverMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setTemplateCover>>,
+    TError,
+    SetTemplateCoverMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setTemplateCover>>,
+  TError,
+  SetTemplateCoverMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSetTemplateCoverMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setTemplateCover>>,
+    SetTemplateCoverMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return setTemplateCover(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetTemplateCoverMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setTemplateCover>>
+>;
+export type SetTemplateCoverMutationBody = BodyType<SetTemplateCoverBody>;
+export type SetTemplateCoverMutationError = ErrorType<ErrorResponse>;
+export type SetTemplateCoverMutationVariables = {
+  id: string;
+  data: BodyType<SetTemplateCoverBody>;
+};
+
+/**
+ * @summary Admin only; one of the template's finished previews becomes its card picture
+ */
+export const useSetTemplateCover = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setTemplateCover>>,
+      TError,
+      SetTemplateCoverMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof setTemplateCover>>,
+  TError,
+  SetTemplateCoverMutationVariables,
+  TContext
+> => {
+  return useMutation(getSetTemplateCoverMutationOptions(options), queryClient);
+};
+
+export const getListTemplateVersionsByIdUrl = (id: string) => {
+  return `/api/v1/templates/${id}/versions`;
+};
+
+export const listTemplateVersionsById = async (
+  id: string,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TemplateVersionSummary[]> => {
+  return apiClient<TemplateVersionSummary[]>(
+    getListTemplateVersionsByIdUrl(id),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getListTemplateVersionsByIdQueryKey = (id: string) => {
+  return [`/api/v1/templates/${id}/versions`] as const;
+};
+
+export const getListTemplateVersionsByIdQueryOptions = <
+  TData = Awaited<ReturnType<typeof listTemplateVersionsById>>,
+  TError = ErrorType<unknown>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listTemplateVersionsById>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListTemplateVersionsByIdQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listTemplateVersionsById>>
+  > = ({ signal }) =>
+    listTemplateVersionsById(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listTemplateVersionsById>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListTemplateVersionsByIdQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listTemplateVersionsById>>
+>;
+export type ListTemplateVersionsByIdQueryError = ErrorType<unknown>;
+
+export function useListTemplateVersionsById<
+  TData = Awaited<ReturnType<typeof listTemplateVersionsById>>,
+  TError = ErrorType<unknown>,
+>(
+  id: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listTemplateVersionsById>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTemplateVersionsById>>,
+          TError,
+          Awaited<ReturnType<typeof listTemplateVersionsById>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useListTemplateVersionsById<
+  TData = Awaited<ReturnType<typeof listTemplateVersionsById>>,
+  TError = ErrorType<unknown>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listTemplateVersionsById>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTemplateVersionsById>>,
+          TError,
+          Awaited<ReturnType<typeof listTemplateVersionsById>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useListTemplateVersionsById<
+  TData = Awaited<ReturnType<typeof listTemplateVersionsById>>,
+  TError = ErrorType<unknown>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listTemplateVersionsById>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+
+export function useListTemplateVersionsById<
+  TData = Awaited<ReturnType<typeof listTemplateVersionsById>>,
+  TError = ErrorType<unknown>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listTemplateVersionsById>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListTemplateVersionsByIdQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetTemplateVersionByIdUrl = (id: string, version: number) => {
+  return `/api/v1/templates/${id}/versions/${version}`;
+};
+
+export const getTemplateVersionById = async (
+  id: string,
+  version: number,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TemplateVersion> => {
+  return apiClient<TemplateVersion>(getGetTemplateVersionByIdUrl(id, version), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetTemplateVersionByIdQueryKey = (
+  id: string,
+  version: number,
+) => {
+  return [`/api/v1/templates/${id}/versions/${version}`] as const;
+};
+
+export const getGetTemplateVersionByIdQueryOptions = <
+  TData = Awaited<ReturnType<typeof getTemplateVersionById>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: string,
+  version: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getTemplateVersionById>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetTemplateVersionByIdQueryKey(id, version);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getTemplateVersionById>>
+  > = ({ signal }) =>
+    getTemplateVersionById(id, version, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled:
+      id !== null &&
+      id !== undefined &&
+      version !== null &&
+      version !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getTemplateVersionById>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetTemplateVersionByIdQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getTemplateVersionById>>
+>;
+export type GetTemplateVersionByIdQueryError = ErrorType<ErrorResponse>;
+
+export function useGetTemplateVersionById<
+  TData = Awaited<ReturnType<typeof getTemplateVersionById>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: string,
+  version: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getTemplateVersionById>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTemplateVersionById>>,
+          TError,
+          Awaited<ReturnType<typeof getTemplateVersionById>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetTemplateVersionById<
+  TData = Awaited<ReturnType<typeof getTemplateVersionById>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: string,
+  version: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getTemplateVersionById>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTemplateVersionById>>,
+          TError,
+          Awaited<ReturnType<typeof getTemplateVersionById>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetTemplateVersionById<
+  TData = Awaited<ReturnType<typeof getTemplateVersionById>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: string,
+  version: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getTemplateVersionById>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+
+export function useGetTemplateVersionById<
+  TData = Awaited<ReturnType<typeof getTemplateVersionById>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: string,
+  version: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getTemplateVersionById>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetTemplateVersionByIdQueryOptions(
+    id,
+    version,
+    options,
+  );
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getPreviewTemplatePromptUrl = (id: string) => {
+  return `/api/v1/templates/${id}/preview`;
+};
+
+/**
+ * @summary Final prompt for a product and scene with this template's kit, from an unsaved body when given
+ */
+export const previewTemplatePrompt = async (
+  id: string,
+  promptPreviewRequest: PromptPreviewRequest,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<PromptPreview> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<
+      string | readonly string[] | undefined
+    >(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return apiClient<PromptPreview>(getPreviewTemplatePromptUrl(id), {
+    ...options,
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...getHeaders(options?.headers),
+    },
+    body: JSON.stringify(promptPreviewRequest),
+  });
+};
+
+export const getPreviewTemplatePromptMutationKey = () =>
+  ["previewTemplatePrompt"] as const;
+
+export const getPreviewTemplatePromptMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof previewTemplatePrompt>>,
+    TError,
+    PreviewTemplatePromptMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof previewTemplatePrompt>>,
+  TError,
+  PreviewTemplatePromptMutationVariables,
+  TContext
+> => {
+  const mutationKey = getPreviewTemplatePromptMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof previewTemplatePrompt>>,
+    PreviewTemplatePromptMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return previewTemplatePrompt(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PreviewTemplatePromptMutationResult = NonNullable<
+  Awaited<ReturnType<typeof previewTemplatePrompt>>
+>;
+export type PreviewTemplatePromptMutationBody = BodyType<PromptPreviewRequest>;
+export type PreviewTemplatePromptMutationError = ErrorType<ErrorResponse>;
+export type PreviewTemplatePromptMutationVariables = {
+  id: string;
+  data: BodyType<PromptPreviewRequest>;
+};
+
+/**
+ * @summary Final prompt for a product and scene with this template's kit, from an unsaved body when given
+ */
+export const usePreviewTemplatePrompt = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof previewTemplatePrompt>>,
+      TError,
+      PreviewTemplatePromptMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof previewTemplatePrompt>>,
+  TError,
+  PreviewTemplatePromptMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getPreviewTemplatePromptMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getListTemplatePreviewsUrl = (id: string) => {
+  return `/api/v1/templates/${id}/previews`;
+};
+
+/**
+ * @summary Latest illustration images (newest first, at most 60); inputs.body is the body each was made from
+ */
+export const listTemplatePreviews = async (
+  id: string,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<Generation[]> => {
+  return apiClient<Generation[]>(getListTemplatePreviewsUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListTemplatePreviewsQueryKey = (id: string) => {
+  return [`/api/v1/templates/${id}/previews`] as const;
+};
+
+export const getListTemplatePreviewsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listTemplatePreviews>>,
+  TError = ErrorType<unknown>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listTemplatePreviews>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListTemplatePreviewsQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listTemplatePreviews>>
+  > = ({ signal }) => listTemplatePreviews(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listTemplatePreviews>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListTemplatePreviewsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listTemplatePreviews>>
+>;
+export type ListTemplatePreviewsQueryError = ErrorType<unknown>;
+
+export function useListTemplatePreviews<
+  TData = Awaited<ReturnType<typeof listTemplatePreviews>>,
+  TError = ErrorType<unknown>,
+>(
+  id: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listTemplatePreviews>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTemplatePreviews>>,
+          TError,
+          Awaited<ReturnType<typeof listTemplatePreviews>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useListTemplatePreviews<
+  TData = Awaited<ReturnType<typeof listTemplatePreviews>>,
+  TError = ErrorType<unknown>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listTemplatePreviews>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTemplatePreviews>>,
+          TError,
+          Awaited<ReturnType<typeof listTemplatePreviews>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useListTemplatePreviews<
+  TData = Awaited<ReturnType<typeof listTemplatePreviews>>,
+  TError = ErrorType<unknown>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listTemplatePreviews>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary Latest illustration images (newest first, at most 60); inputs.body is the body each was made from
+ */
+
+export function useListTemplatePreviews<
+  TData = Awaited<ReturnType<typeof listTemplatePreviews>>,
+  TError = ErrorType<unknown>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listTemplatePreviews>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListTemplatePreviewsQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGenerateTemplatePreviewUrl = (id: string) => {
+  return `/api/v1/templates/${id}/previews`;
+};
+
+/**
+ * @summary Admin only; draft illustrations of a real product in an (unsaved) body. Never reviewed or exported.
+ */
+export const generateTemplatePreview = async (
+  id: string,
+  previewRequest: PreviewRequest,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<GenerateResult> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<
+      string | readonly string[] | undefined
+    >(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return apiClient<GenerateResult>(getGenerateTemplatePreviewUrl(id), {
+    ...options,
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...getHeaders(options?.headers),
+    },
+    body: JSON.stringify(previewRequest),
+  });
+};
+
+export const getGenerateTemplatePreviewMutationKey = () =>
+  ["generateTemplatePreview"] as const;
+
+export const getGenerateTemplatePreviewMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateTemplatePreview>>,
+    TError,
+    GenerateTemplatePreviewMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof generateTemplatePreview>>,
+  TError,
+  GenerateTemplatePreviewMutationVariables,
+  TContext
+> => {
+  const mutationKey = getGenerateTemplatePreviewMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof generateTemplatePreview>>,
+    GenerateTemplatePreviewMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return generateTemplatePreview(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GenerateTemplatePreviewMutationResult = NonNullable<
+  Awaited<ReturnType<typeof generateTemplatePreview>>
+>;
+export type GenerateTemplatePreviewMutationBody = BodyType<PreviewRequest>;
+export type GenerateTemplatePreviewMutationError = ErrorType<ErrorResponse>;
+export type GenerateTemplatePreviewMutationVariables = {
+  id: string;
+  data: BodyType<PreviewRequest>;
+};
+
+/**
+ * @summary Admin only; draft illustrations of a real product in an (unsaved) body. Never reviewed or exported.
+ */
+export const useGenerateTemplatePreview = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof generateTemplatePreview>>,
+      TError,
+      GenerateTemplatePreviewMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof generateTemplatePreview>>,
+  TError,
+  GenerateTemplatePreviewMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getGenerateTemplatePreviewMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getEstimateTemplatePreviewUrl = (id: string) => {
+  return `/api/v1/templates/${id}/previews/estimate`;
+};
+
+export const estimateTemplatePreview = async (
+  id: string,
+  previewRequest: PreviewRequest,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<GenerateResult> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<
+      string | readonly string[] | undefined
+    >(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return apiClient<GenerateResult>(getEstimateTemplatePreviewUrl(id), {
+    ...options,
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...getHeaders(options?.headers),
+    },
+    body: JSON.stringify(previewRequest),
+  });
+};
+
+export const getEstimateTemplatePreviewMutationKey = () =>
+  ["estimateTemplatePreview"] as const;
+
+export const getEstimateTemplatePreviewMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof estimateTemplatePreview>>,
+    TError,
+    EstimateTemplatePreviewMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof estimateTemplatePreview>>,
+  TError,
+  EstimateTemplatePreviewMutationVariables,
+  TContext
+> => {
+  const mutationKey = getEstimateTemplatePreviewMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof estimateTemplatePreview>>,
+    EstimateTemplatePreviewMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return estimateTemplatePreview(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type EstimateTemplatePreviewMutationResult = NonNullable<
+  Awaited<ReturnType<typeof estimateTemplatePreview>>
+>;
+export type EstimateTemplatePreviewMutationBody = BodyType<PreviewRequest>;
+export type EstimateTemplatePreviewMutationError = ErrorType<ErrorResponse>;
+export type EstimateTemplatePreviewMutationVariables = {
+  id: string;
+  data: BodyType<PreviewRequest>;
+};
+
+export const useEstimateTemplatePreview = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof estimateTemplatePreview>>,
+      TError,
+      EstimateTemplatePreviewMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof estimateTemplatePreview>>,
+  TError,
+  EstimateTemplatePreviewMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getEstimateTemplatePreviewMutationOptions(options),
+    queryClient,
+  );
+};
+
+export const getListBrandKitsUrl = () => {
+  return `/api/v1/brand-kits`;
+};
+
+export const listBrandKits = async (
+  options?: Parameters<typeof apiClient>[1],
+): Promise<BrandKitSummary[]> => {
+  return apiClient<BrandKitSummary[]>(getListBrandKitsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListBrandKitsQueryKey = () => {
+  return [`/api/v1/brand-kits`] as const;
+};
+
+export const getListBrandKitsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listBrandKits>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof listBrandKits>>, TError, TData>
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListBrandKitsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listBrandKits>>> = ({
+    signal,
+  }) => listBrandKits({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listBrandKits>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListBrandKitsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listBrandKits>>
+>;
+export type ListBrandKitsQueryError = ErrorType<unknown>;
+
+export function useListBrandKits<
+  TData = Awaited<ReturnType<typeof listBrandKits>>,
+  TError = ErrorType<unknown>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listBrandKits>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listBrandKits>>,
+          TError,
+          Awaited<ReturnType<typeof listBrandKits>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useListBrandKits<
+  TData = Awaited<ReturnType<typeof listBrandKits>>,
+  TError = ErrorType<unknown>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listBrandKits>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listBrandKits>>,
+          TError,
+          Awaited<ReturnType<typeof listBrandKits>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useListBrandKits<
+  TData = Awaited<ReturnType<typeof listBrandKits>>,
+  TError = ErrorType<unknown>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listBrandKits>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+
+export function useListBrandKits<
+  TData = Awaited<ReturnType<typeof listBrandKits>>,
+  TError = ErrorType<unknown>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listBrandKits>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListBrandKitsQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateBrandKitUrl = () => {
+  return `/api/v1/brand-kits`;
+};
+
+/**
+ * @summary Admin only; from the built-in look or a copy of another kit
+ */
+export const createBrandKit = async (
+  createBrandKitBody: CreateBrandKitBody,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<BrandKitVersion> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<
+      string | readonly string[] | undefined
+    >(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return apiClient<BrandKitVersion>(getCreateBrandKitUrl(), {
+    ...options,
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...getHeaders(options?.headers),
+    },
+    body: JSON.stringify(createBrandKitBody),
+  });
+};
+
+export const getCreateBrandKitMutationKey = () => ["createBrandKit"] as const;
+
+export const getCreateBrandKitMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createBrandKit>>,
+    TError,
+    CreateBrandKitMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createBrandKit>>,
+  TError,
+  CreateBrandKitMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateBrandKitMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createBrandKit>>,
+    CreateBrandKitMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createBrandKit(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateBrandKitMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createBrandKit>>
+>;
+export type CreateBrandKitMutationBody = BodyType<CreateBrandKitBody>;
+export type CreateBrandKitMutationError = ErrorType<ErrorResponse>;
+export type CreateBrandKitMutationVariables = {
+  data: BodyType<CreateBrandKitBody>;
+};
+
+/**
+ * @summary Admin only; from the built-in look or a copy of another kit
+ */
+export const useCreateBrandKit = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createBrandKit>>,
+      TError,
+      CreateBrandKitMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createBrandKit>>,
+  TError,
+  CreateBrandKitMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreateBrandKitMutationOptions(options), queryClient);
+};
+
+export const getGetDefaultBrandKitUrl = () => {
+  return `/api/v1/brand-kits/default`;
+};
+
+/**
+ * @summary The built-in kit used by templates without one
+ */
+export const getDefaultBrandKit = async (
+  options?: Parameters<typeof apiClient>[1],
+): Promise<BrandKitVersion> => {
+  return apiClient<BrandKitVersion>(getGetDefaultBrandKitUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetDefaultBrandKitQueryKey = () => {
+  return [`/api/v1/brand-kits/default`] as const;
+};
+
+export const getGetDefaultBrandKitQueryOptions = <
+  TData = Awaited<ReturnType<typeof getDefaultBrandKit>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof getDefaultBrandKit>>,
+      TError,
+      TData
+    >
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetDefaultBrandKitQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getDefaultBrandKit>>
+  > = ({ signal }) => getDefaultBrandKit({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getDefaultBrandKit>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetDefaultBrandKitQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getDefaultBrandKit>>
+>;
+export type GetDefaultBrandKitQueryError = ErrorType<unknown>;
+
+export function useGetDefaultBrandKit<
+  TData = Awaited<ReturnType<typeof getDefaultBrandKit>>,
+  TError = ErrorType<unknown>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getDefaultBrandKit>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDefaultBrandKit>>,
+          TError,
+          Awaited<ReturnType<typeof getDefaultBrandKit>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetDefaultBrandKit<
+  TData = Awaited<ReturnType<typeof getDefaultBrandKit>>,
+  TError = ErrorType<unknown>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getDefaultBrandKit>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDefaultBrandKit>>,
+          TError,
+          Awaited<ReturnType<typeof getDefaultBrandKit>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetDefaultBrandKit<
+  TData = Awaited<ReturnType<typeof getDefaultBrandKit>>,
+  TError = ErrorType<unknown>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getDefaultBrandKit>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+/**
+ * @summary The built-in kit used by templates without one
+ */
+
+export function useGetDefaultBrandKit<
+  TData = Awaited<ReturnType<typeof getDefaultBrandKit>>,
+  TError = ErrorType<unknown>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getDefaultBrandKit>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetDefaultBrandKitQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getUploadBrandAssetUrl = () => {
+  return `/api/v1/brand-kits/assets`;
+};
+
+/**
+ * @summary Admin only; a PNG logo or a TTF/OTF font that sets Vietnamese (5 MB max)
+ */
+export const uploadBrandAsset = async (
+  uploadBrandAssetBody: UploadBrandAssetBody,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<BrandAsset> => {
+  const formData = new FormData();
+  formData.append(`kind`, uploadBrandAssetBody.kind);
+  formData.append(`file`, uploadBrandAssetBody.file);
+
+  return apiClient<BrandAsset>(getUploadBrandAssetUrl(), {
+    ...options,
+    method: "POST",
+    body: formData,
+  });
+};
+
+export const getUploadBrandAssetMutationKey = () =>
+  ["uploadBrandAsset"] as const;
+
+export const getUploadBrandAssetMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof uploadBrandAsset>>,
+    TError,
+    UploadBrandAssetMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof uploadBrandAsset>>,
+  TError,
+  UploadBrandAssetMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUploadBrandAssetMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof uploadBrandAsset>>,
+    UploadBrandAssetMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return uploadBrandAsset(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UploadBrandAssetMutationResult = NonNullable<
+  Awaited<ReturnType<typeof uploadBrandAsset>>
+>;
+export type UploadBrandAssetMutationBody = BodyType<UploadBrandAssetBody>;
+export type UploadBrandAssetMutationError = ErrorType<ErrorResponse>;
+export type UploadBrandAssetMutationVariables = {
+  data: BodyType<UploadBrandAssetBody>;
+};
+
+/**
+ * @summary Admin only; a PNG logo or a TTF/OTF font that sets Vietnamese (5 MB max)
+ */
+export const useUploadBrandAsset = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof uploadBrandAsset>>,
+      TError,
+      UploadBrandAssetMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof uploadBrandAsset>>,
+  TError,
+  UploadBrandAssetMutationVariables,
+  TContext
+> => {
+  return useMutation(getUploadBrandAssetMutationOptions(options), queryClient);
+};
+
+export const getGetBrandKitUrl = (id: string) => {
+  return `/api/v1/brand-kits/${id}`;
+};
+
+export const getBrandKit = async (
+  id: string,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<BrandKitVersion> => {
+  return apiClient<BrandKitVersion>(getGetBrandKitUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetBrandKitQueryKey = (id: string) => {
+  return [`/api/v1/brand-kits/${id}`] as const;
+};
+
+export const getGetBrandKitQueryOptions = <
+  TData = Awaited<ReturnType<typeof getBrandKit>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getBrandKit>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetBrandKitQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getBrandKit>>> = ({
+    signal,
+  }) => getBrandKit(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getBrandKit>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetBrandKitQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getBrandKit>>
+>;
+export type GetBrandKitQueryError = ErrorType<ErrorResponse>;
+
+export function useGetBrandKit<
+  TData = Awaited<ReturnType<typeof getBrandKit>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getBrandKit>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBrandKit>>,
+          TError,
+          Awaited<ReturnType<typeof getBrandKit>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetBrandKit<
+  TData = Awaited<ReturnType<typeof getBrandKit>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getBrandKit>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBrandKit>>,
+          TError,
+          Awaited<ReturnType<typeof getBrandKit>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetBrandKit<
+  TData = Awaited<ReturnType<typeof getBrandKit>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getBrandKit>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+
+export function useGetBrandKit<
+  TData = Awaited<ReturnType<typeof getBrandKit>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getBrandKit>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetBrandKitQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getSaveBrandKitUrl = (id: string) => {
+  return `/api/v1/brand-kits/${id}`;
+};
+
+/**
+ * @summary Admin only; appends a version. Templates using the kit change their next prompts and banner renders.
+ */
+export const saveBrandKit = async (
+  id: string,
+  saveBrandKitBody: SaveBrandKitBody,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<BrandKitVersion> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<
+      string | readonly string[] | undefined
+    >(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return apiClient<BrandKitVersion>(getSaveBrandKitUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      ...getHeaders(options?.headers),
+    },
+    body: JSON.stringify(saveBrandKitBody),
+  });
+};
+
+export const getSaveBrandKitMutationKey = () => ["saveBrandKit"] as const;
+
+export const getSaveBrandKitMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveBrandKit>>,
+    TError,
+    SaveBrandKitMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof saveBrandKit>>,
+  TError,
+  SaveBrandKitMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSaveBrandKitMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof saveBrandKit>>,
+    SaveBrandKitMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return saveBrandKit(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SaveBrandKitMutationResult = NonNullable<
+  Awaited<ReturnType<typeof saveBrandKit>>
+>;
+export type SaveBrandKitMutationBody = BodyType<SaveBrandKitBody>;
+export type SaveBrandKitMutationError = ErrorType<ErrorResponse>;
+export type SaveBrandKitMutationVariables = {
+  id: string;
+  data: BodyType<SaveBrandKitBody>;
+};
+
+/**
+ * @summary Admin only; appends a version. Templates using the kit change their next prompts and banner renders.
+ */
+export const useSaveBrandKit = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof saveBrandKit>>,
+      TError,
+      SaveBrandKitMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof saveBrandKit>>,
+  TError,
+  SaveBrandKitMutationVariables,
+  TContext
+> => {
+  return useMutation(getSaveBrandKitMutationOptions(options), queryClient);
+};
+
+export const getRenameBrandKitUrl = (id: string) => {
+  return `/api/v1/brand-kits/${id}`;
+};
+
+export const renameBrandKit = async (
+  id: string,
+  renameBrandKitBody: RenameBrandKitBody,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<BrandKitSummary> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<
+      string | readonly string[] | undefined
+    >(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return apiClient<BrandKitSummary>(getRenameBrandKitUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      ...getHeaders(options?.headers),
+    },
+    body: JSON.stringify(renameBrandKitBody),
+  });
+};
+
+export const getRenameBrandKitMutationKey = () => ["renameBrandKit"] as const;
+
+export const getRenameBrandKitMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof renameBrandKit>>,
+    TError,
+    RenameBrandKitMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiClient>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof renameBrandKit>>,
+  TError,
+  RenameBrandKitMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRenameBrandKitMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof renameBrandKit>>,
+    RenameBrandKitMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return renameBrandKit(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RenameBrandKitMutationResult = NonNullable<
+  Awaited<ReturnType<typeof renameBrandKit>>
+>;
+export type RenameBrandKitMutationBody = BodyType<RenameBrandKitBody>;
+export type RenameBrandKitMutationError = ErrorType<ErrorResponse>;
+export type RenameBrandKitMutationVariables = {
+  id: string;
+  data: BodyType<RenameBrandKitBody>;
+};
+
+export const useRenameBrandKit = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof renameBrandKit>>,
+      TError,
+      RenameBrandKitMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof renameBrandKit>>,
+  TError,
+  RenameBrandKitMutationVariables,
+  TContext
+> => {
+  return useMutation(getRenameBrandKitMutationOptions(options), queryClient);
+};
+
+export const getListBrandKitVersionsUrl = (id: string) => {
+  return `/api/v1/brand-kits/${id}/versions`;
+};
+
+export const listBrandKitVersions = async (
+  id: string,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<TemplateVersionSummary[]> => {
+  return apiClient<TemplateVersionSummary[]>(getListBrandKitVersionsUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListBrandKitVersionsQueryKey = (id: string) => {
+  return [`/api/v1/brand-kits/${id}/versions`] as const;
+};
+
+export const getListBrandKitVersionsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listBrandKitVersions>>,
+  TError = ErrorType<unknown>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listBrandKitVersions>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListBrandKitVersionsQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listBrandKitVersions>>
+  > = ({ signal }) => listBrandKitVersions(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: id !== null && id !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listBrandKitVersions>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListBrandKitVersionsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listBrandKitVersions>>
+>;
+export type ListBrandKitVersionsQueryError = ErrorType<unknown>;
+
+export function useListBrandKitVersions<
+  TData = Awaited<ReturnType<typeof listBrandKitVersions>>,
+  TError = ErrorType<unknown>,
+>(
+  id: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listBrandKitVersions>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listBrandKitVersions>>,
+          TError,
+          Awaited<ReturnType<typeof listBrandKitVersions>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useListBrandKitVersions<
+  TData = Awaited<ReturnType<typeof listBrandKitVersions>>,
+  TError = ErrorType<unknown>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listBrandKitVersions>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listBrandKitVersions>>,
+          TError,
+          Awaited<ReturnType<typeof listBrandKitVersions>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useListBrandKitVersions<
+  TData = Awaited<ReturnType<typeof listBrandKitVersions>>,
+  TError = ErrorType<unknown>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listBrandKitVersions>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+
+export function useListBrandKitVersions<
+  TData = Awaited<ReturnType<typeof listBrandKitVersions>>,
+  TError = ErrorType<unknown>,
+>(
+  id: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listBrandKitVersions>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getListBrandKitVersionsQueryOptions(id, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetBrandKitVersionUrl = (id: string, version: number) => {
+  return `/api/v1/brand-kits/${id}/versions/${version}`;
+};
+
+export const getBrandKitVersion = async (
+  id: string,
+  version: number,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<BrandKitVersion> => {
+  return apiClient<BrandKitVersion>(getGetBrandKitVersionUrl(id, version), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetBrandKitVersionQueryKey = (id: string, version: number) => {
+  return [`/api/v1/brand-kits/${id}/versions/${version}`] as const;
+};
+
+export const getGetBrandKitVersionQueryOptions = <
+  TData = Awaited<ReturnType<typeof getBrandKitVersion>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: string,
+  version: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getBrandKitVersion>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetBrandKitVersionQueryKey(id, version);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getBrandKitVersion>>
+  > = ({ signal }) =>
+    getBrandKitVersion(id, version, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled:
+      id !== null &&
+      id !== undefined &&
+      version !== null &&
+      version !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getBrandKitVersion>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetBrandKitVersionQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getBrandKitVersion>>
+>;
+export type GetBrandKitVersionQueryError = ErrorType<ErrorResponse>;
+
+export function useGetBrandKitVersion<
+  TData = Awaited<ReturnType<typeof getBrandKitVersion>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: string,
+  version: number,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getBrandKitVersion>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBrandKitVersion>>,
+          TError,
+          Awaited<ReturnType<typeof getBrandKitVersion>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetBrandKitVersion<
+  TData = Awaited<ReturnType<typeof getBrandKitVersion>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: string,
+  version: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getBrandKitVersion>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBrandKitVersion>>,
+          TError,
+          Awaited<ReturnType<typeof getBrandKitVersion>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useGetBrandKitVersion<
+  TData = Awaited<ReturnType<typeof getBrandKitVersion>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: string,
+  version: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getBrandKitVersion>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+
+export function useGetBrandKitVersion<
+  TData = Awaited<ReturnType<typeof getBrandKitVersion>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: string,
+  version: number,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getBrandKitVersion>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiClient>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getGetBrandKitVersionQueryOptions(id, version, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getGetSettingsUrl = () => {
   return `/api/v1/settings`;
 };
@@ -2520,14 +5876,14 @@ export function useGetSettings<
     query: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getSettings>>, TError, TData>
     > &
-    Pick<
-      DefinedInitialDataOptions<
-        Awaited<ReturnType<typeof getSettings>>,
-        TError,
-        Awaited<ReturnType<typeof getSettings>>
-      >,
-      "initialData"
-    >;
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getSettings>>
+        >,
+        "initialData"
+      >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
@@ -2542,14 +5898,14 @@ export function useGetSettings<
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getSettings>>, TError, TData>
     > &
-    Pick<
-      UndefinedInitialDataOptions<
-        Awaited<ReturnType<typeof getSettings>>,
-        TError,
-        Awaited<ReturnType<typeof getSettings>>
-      >,
-      "initialData"
-    >;
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getSettings>>
+        >,
+        "initialData"
+      >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
@@ -3027,14 +6383,14 @@ export function useListGenerations<
         TData
       >
     > &
-    Pick<
-      DefinedInitialDataOptions<
-        Awaited<ReturnType<typeof listGenerations>>,
-        TError,
-        Awaited<ReturnType<typeof listGenerations>>
-      >,
-      "initialData"
-    >;
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listGenerations>>,
+          TError,
+          Awaited<ReturnType<typeof listGenerations>>
+        >,
+        "initialData"
+      >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
@@ -3054,14 +6410,14 @@ export function useListGenerations<
         TData
       >
     > &
-    Pick<
-      UndefinedInitialDataOptions<
-        Awaited<ReturnType<typeof listGenerations>>,
-        TError,
-        Awaited<ReturnType<typeof listGenerations>>
-      >,
-      "initialData"
-    >;
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listGenerations>>,
+          TError,
+          Awaited<ReturnType<typeof listGenerations>>
+        >,
+        "initialData"
+      >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
@@ -3289,14 +6645,14 @@ export function useListReviewItems<
         TData
       >
     > &
-    Pick<
-      DefinedInitialDataOptions<
-        Awaited<ReturnType<typeof listReviewItems>>,
-        TError,
-        Awaited<ReturnType<typeof listReviewItems>>
-      >,
-      "initialData"
-    >;
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listReviewItems>>,
+          TError,
+          Awaited<ReturnType<typeof listReviewItems>>
+        >,
+        "initialData"
+      >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
@@ -3316,14 +6672,14 @@ export function useListReviewItems<
         TData
       >
     > &
-    Pick<
-      UndefinedInitialDataOptions<
-        Awaited<ReturnType<typeof listReviewItems>>,
-        TError,
-        Awaited<ReturnType<typeof listReviewItems>>
-      >,
-      "initialData"
-    >;
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listReviewItems>>,
+          TError,
+          Awaited<ReturnType<typeof listReviewItems>>
+        >,
+        "initialData"
+      >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
@@ -3647,14 +7003,14 @@ export function useListBanners<
     query: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof listBanners>>, TError, TData>
     > &
-    Pick<
-      DefinedInitialDataOptions<
-        Awaited<ReturnType<typeof listBanners>>,
-        TError,
-        Awaited<ReturnType<typeof listBanners>>
-      >,
-      "initialData"
-    >;
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listBanners>>,
+          TError,
+          Awaited<ReturnType<typeof listBanners>>
+        >,
+        "initialData"
+      >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
@@ -3669,14 +7025,14 @@ export function useListBanners<
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof listBanners>>, TError, TData>
     > &
-    Pick<
-      UndefinedInitialDataOptions<
-        Awaited<ReturnType<typeof listBanners>>,
-        TError,
-        Awaited<ReturnType<typeof listBanners>>
-      >,
-      "initialData"
-    >;
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listBanners>>,
+          TError,
+          Awaited<ReturnType<typeof listBanners>>
+        >,
+        "initialData"
+      >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
@@ -3894,14 +7250,14 @@ export function useGetBanner<
     query: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getBanner>>, TError, TData>
     > &
-    Pick<
-      DefinedInitialDataOptions<
-        Awaited<ReturnType<typeof getBanner>>,
-        TError,
-        Awaited<ReturnType<typeof getBanner>>
-      >,
-      "initialData"
-    >;
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBanner>>,
+          TError,
+          Awaited<ReturnType<typeof getBanner>>
+        >,
+        "initialData"
+      >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
@@ -3917,14 +7273,14 @@ export function useGetBanner<
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getBanner>>, TError, TData>
     > &
-    Pick<
-      UndefinedInitialDataOptions<
-        Awaited<ReturnType<typeof getBanner>>,
-        TError,
-        Awaited<ReturnType<typeof getBanner>>
-      >,
-      "initialData"
-    >;
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBanner>>,
+          TError,
+          Awaited<ReturnType<typeof getBanner>>
+        >,
+        "initialData"
+      >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
@@ -4481,14 +7837,14 @@ export function useListBannerGenerations<
         TData
       >
     > &
-    Pick<
-      DefinedInitialDataOptions<
-        Awaited<ReturnType<typeof listBannerGenerations>>,
-        TError,
-        Awaited<ReturnType<typeof listBannerGenerations>>
-      >,
-      "initialData"
-    >;
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listBannerGenerations>>,
+          TError,
+          Awaited<ReturnType<typeof listBannerGenerations>>
+        >,
+        "initialData"
+      >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
@@ -4508,14 +7864,14 @@ export function useListBannerGenerations<
         TData
       >
     > &
-    Pick<
-      UndefinedInitialDataOptions<
-        Awaited<ReturnType<typeof listBannerGenerations>>,
-        TError,
-        Awaited<ReturnType<typeof listBannerGenerations>>
-      >,
-      "initialData"
-    >;
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listBannerGenerations>>,
+          TError,
+          Awaited<ReturnType<typeof listBannerGenerations>>
+        >,
+        "initialData"
+      >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
@@ -4802,14 +8158,14 @@ export function useGetUsage<
     query: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getUsage>>, TError, TData>
     > &
-    Pick<
-      DefinedInitialDataOptions<
-        Awaited<ReturnType<typeof getUsage>>,
-        TError,
-        Awaited<ReturnType<typeof getUsage>>
-      >,
-      "initialData"
-    >;
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getUsage>>,
+          TError,
+          Awaited<ReturnType<typeof getUsage>>
+        >,
+        "initialData"
+      >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,
@@ -4824,14 +8180,14 @@ export function useGetUsage<
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof getUsage>>, TError, TData>
     > &
-    Pick<
-      UndefinedInitialDataOptions<
-        Awaited<ReturnType<typeof getUsage>>,
-        TError,
-        Awaited<ReturnType<typeof getUsage>>
-      >,
-      "initialData"
-    >;
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getUsage>>,
+          TError,
+          Awaited<ReturnType<typeof getUsage>>
+        >,
+        "initialData"
+      >;
     request?: SecondParameter<typeof apiClient>;
   },
   queryClient?: QueryClient,

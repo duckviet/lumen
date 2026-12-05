@@ -15,5 +15,7 @@ export interface Banner {
   scene: string;
   productIds: string[];
   text: BannerText;
+  /** @nullable */
+  templateId: string | null;
   updatedAt: string;
 }

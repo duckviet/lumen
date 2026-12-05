@@ -9,11 +9,12 @@ SELECT cache_key, status FROM generations WHERE workspace_id = $1 AND cache_key 
 -- name: QueueGeneration :execrows
 -- New key: insert. Failed key: retry under this job. Queued/running/done key: leave untouched.
 INSERT INTO generations (workspace_id, job_id, product_id, banner_id, scene, variant, quality, provider, model, width, height,
-                         prompt, template_version, input_keys, input_hashes, cache_key, estimate_usd, inputs)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+                         prompt, template_version, input_keys, input_hashes, cache_key, estimate_usd, inputs,
+                         template_id, preview_template_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
 ON CONFLICT (workspace_id, cache_key) DO UPDATE
 SET status = 'queued', error = '', job_id = excluded.job_id, created_at = now(), started_at = NULL, finished_at = NULL,
-    inputs = excluded.inputs
+    inputs = excluded.inputs, template_id = excluded.template_id, template_version = excluded.template_version
 WHERE generations.status = 'failed';
 
 -- name: MonthSpend :one
@@ -71,3 +72,12 @@ SELECT * FROM generations WHERE product_id = $1 AND workspace_id = $2 AND status
 
 -- name: CountActiveGenerations :one
 SELECT count(*) FROM generations WHERE workspace_id = $1 AND status IN ('queued', 'running');
+
+-- name: ListTemplatePreviews :many
+SELECT * FROM generations
+WHERE preview_template_id = $1 AND workspace_id = $2
+ORDER BY created_at DESC, scene, variant
+LIMIT 60;
+
+-- name: GetGeneration :one
+SELECT * FROM generations WHERE id = $1 AND workspace_id = $2;

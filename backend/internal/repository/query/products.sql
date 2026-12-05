@@ -8,13 +8,13 @@ SELECT * FROM products WHERE workspace_id = $1 ORDER BY name;
 SELECT * FROM products WHERE id = $1 AND workspace_id = $2;
 
 -- name: CreateProduct :one
-INSERT INTO products (workspace_id, sku, name, subject, type, locks, accessories, scenes)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO products (workspace_id, sku, name, subject, type, locks, accessories, scenes, template_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 RETURNING *;
 
 -- name: UpdateProduct :one
 UPDATE products
-SET name = $3, subject = $4, type = $5, locks = $6, accessories = $7, scenes = $8, updated_at = now()
+SET name = $3, subject = $4, type = $5, locks = $6, accessories = $7, scenes = $8, template_id = $9, updated_at = now()
 WHERE id = $1 AND workspace_id = $2
 RETURNING *;
 

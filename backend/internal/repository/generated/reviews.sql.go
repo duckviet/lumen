@@ -44,7 +44,7 @@ func (q *Queries) FindApprovedExport(ctx context.Context, arg FindApprovedExport
 }
 
 const getGenerationForReview = `-- name: GetGenerationForReview :one
-SELECT g.id, g.workspace_id, g.job_id, g.product_id, g.scene, g.variant, g.quality, g.provider, g.model, g.width, g.height, g.prompt, g.template_version, g.input_keys, g.input_hashes, g.cache_key, g.status, g.error, g.attempts, g.output_key, g.estimate_usd, g.cost_usd, g.cost_estimated, g.created_at, g.started_at, g.finished_at, g.render_key, g.render_sha256, g.render_finish, g.render_error, g.rendered_at, g.banner_id, g.inputs, coalesce(p.sku, b.slug)::text AS slug FROM generations g
+SELECT g.id, g.workspace_id, g.job_id, g.product_id, g.scene, g.variant, g.quality, g.provider, g.model, g.width, g.height, g.prompt, g.template_version, g.input_keys, g.input_hashes, g.cache_key, g.status, g.error, g.attempts, g.output_key, g.estimate_usd, g.cost_usd, g.cost_estimated, g.created_at, g.started_at, g.finished_at, g.render_key, g.render_sha256, g.render_finish, g.render_error, g.rendered_at, g.banner_id, g.inputs, g.template_id, g.preview_template_id, coalesce(p.sku, b.slug)::text AS slug FROM generations g
 LEFT JOIN products p ON p.id = g.product_id
 LEFT JOIN banners b ON b.id = g.banner_id
 WHERE g.id = $1 AND g.workspace_id = $2
@@ -56,40 +56,42 @@ type GetGenerationForReviewParams struct {
 }
 
 type GetGenerationForReviewRow struct {
-	ID              uuid.UUID
-	WorkspaceID     uuid.UUID
-	JobID           uuid.UUID
-	ProductID       *uuid.UUID
-	Scene           string
-	Variant         int32
-	Quality         string
-	Provider        string
-	Model           string
-	Width           int32
-	Height          int32
-	Prompt          string
-	TemplateVersion int32
-	InputKeys       []string
-	InputHashes     []string
-	CacheKey        string
-	Status          string
-	Error           string
-	Attempts        int32
-	OutputKey       string
-	EstimateUsd     float64
-	CostUsd         float64
-	CostEstimated   bool
-	CreatedAt       time.Time
-	StartedAt       *time.Time
-	FinishedAt      *time.Time
-	RenderKey       string
-	RenderSha256    string
-	RenderFinish    string
-	RenderError     string
-	RenderedAt      *time.Time
-	BannerID        *uuid.UUID
-	Inputs          json.RawMessage
-	Slug            string
+	ID                uuid.UUID
+	WorkspaceID       uuid.UUID
+	JobID             uuid.UUID
+	ProductID         *uuid.UUID
+	Scene             string
+	Variant           int32
+	Quality           string
+	Provider          string
+	Model             string
+	Width             int32
+	Height            int32
+	Prompt            string
+	TemplateVersion   int32
+	InputKeys         []string
+	InputHashes       []string
+	CacheKey          string
+	Status            string
+	Error             string
+	Attempts          int32
+	OutputKey         string
+	EstimateUsd       float64
+	CostUsd           float64
+	CostEstimated     bool
+	CreatedAt         time.Time
+	StartedAt         *time.Time
+	FinishedAt        *time.Time
+	RenderKey         string
+	RenderSha256      string
+	RenderFinish      string
+	RenderError       string
+	RenderedAt        *time.Time
+	BannerID          *uuid.UUID
+	Inputs            json.RawMessage
+	TemplateID        uuid.UUID
+	PreviewTemplateID *uuid.UUID
+	Slug              string
 }
 
 func (q *Queries) GetGenerationForReview(ctx context.Context, arg GetGenerationForReviewParams) (GetGenerationForReviewRow, error) {
@@ -129,6 +131,8 @@ func (q *Queries) GetGenerationForReview(ctx context.Context, arg GetGenerationF
 		&i.RenderedAt,
 		&i.BannerID,
 		&i.Inputs,
+		&i.TemplateID,
+		&i.PreviewTemplateID,
 		&i.Slug,
 	)
 	return i, err
@@ -155,7 +159,7 @@ func (q *Queries) GetReview(ctx context.Context, generationID uuid.UUID) (Review
 }
 
 const listReviewItems = `-- name: ListReviewItems :many
-SELECT g.id, g.product_id, g.banner_id, g.scene, g.variant, g.render_key, g.render_sha256, g.render_error, g.output_key,
+SELECT g.id, g.product_id, g.banner_id, g.template_id, g.scene, g.variant, g.render_key, g.render_sha256, g.render_error, g.output_key,
        g.prompt, g.model, g.cost_usd, g.created_at,
        coalesce(p.name, b.title)::text AS title, coalesce(p.sku, b.slug)::text AS slug,
        coalesce(src.thumb_key, '')::text AS source_thumb_key,
@@ -174,7 +178,7 @@ LEFT JOIN LATERAL (SELECT ps.key, ps.thumb_key FROM product_sources ps
                    ORDER BY ps.scene = g.scene DESC LIMIT 1) src ON true
 LEFT JOIN reviews r ON r.generation_id = g.id
 LEFT JOIN accounts a ON a.id = r.reviewer_id
-WHERE g.workspace_id = $1 AND g.status = 'done' AND g.quality = 'final'
+WHERE g.workspace_id = $1 AND g.status = 'done' AND g.quality = 'final' AND g.preview_template_id IS NULL
 ORDER BY g.banner_id IS NOT NULL, coalesce(p.name, b.title), g.scene, date_trunc('second', g.created_at) DESC, g.variant
 `
 
@@ -182,6 +186,7 @@ type ListReviewItemsRow struct {
 	ID             uuid.UUID
 	ProductID      *uuid.UUID
 	BannerID       *uuid.UUID
+	TemplateID     uuid.UUID
 	Scene          string
 	Variant        int32
 	RenderKey      string
@@ -218,6 +223,7 @@ func (q *Queries) ListReviewItems(ctx context.Context, workspaceID uuid.UUID) ([
 			&i.ID,
 			&i.ProductID,
 			&i.BannerID,
+			&i.TemplateID,
 			&i.Scene,
 			&i.Variant,
 			&i.RenderKey,

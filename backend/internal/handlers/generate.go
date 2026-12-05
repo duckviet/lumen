@@ -38,23 +38,27 @@ type slot struct {
 	outW, outH   int      // delivered size; the model size derives from it
 }
 
-// owner is what images are generated for: exactly one of productID / bannerID.
+// owner is what images are generated for: exactly one of productID / bannerID / previewOf.
 type owner struct {
-	productID, bannerID *uuid.UUID
-	slots               []slot
-	defaultVariants     int
-	inputs              []byte // the owner's form as JSON, stored on each queued image
+	productID, bannerID, previewOf *uuid.UUID
+	tpl                            imagegen.Resolved
+	slots                          []slot
+	defaultVariants                int
+	inputs                         []byte // the owner's form as JSON, stored on each queued image
 }
 
 type generateInput struct {
 	Quality  string   `json:"quality"`
 	Variants int      `json:"variants"`
-	Scenes   []string `json:"scenes"` // products only
+	Scenes   []string `json:"scenes"` // products and template previews
+	// Template previews only: the product to show and the (unsaved) template body.
+	ProductID string           `json:"productId"`
+	Body      *prompt.Template `json:"body"`
 }
 
 // planGeneration counts new vs cached images, checks the budget and queues the new ones.
 // resolve builds the owner's slots and writes its own error response.
-func (a *API) planGeneration(c *gin.Context, dryRun bool, resolve func(*gin.Context, generateInput, prompt.Template) (owner, bool)) {
+func (a *API) planGeneration(c *gin.Context, dryRun bool, resolve func(*gin.Context, generateInput) (owner, bool)) {
 	var in generateInput
 	if err := c.ShouldBindJSON(&in); err != nil || (in.Quality != "draft" && in.Quality != "final") {
 		fail(c, http.StatusBadRequest, "invalid_input", "Chọn chất lượng nháp hoặc final")
@@ -74,12 +78,7 @@ func (a *API) planGeneration(c *gin.Context, dryRun bool, resolve func(*gin.Cont
 		fail(c, http.StatusBadRequest, "provider_unavailable", "Provider "+settings.Provider+" chưa có API key trên server")
 		return
 	}
-	tpl, version, err := a.currentTemplate(ctx, acc.WorkspaceID)
-	if err != nil {
-		internal(c, err)
-		return
-	}
-	o, ok := resolve(c, in, tpl)
+	o, ok := resolve(c, in)
 	if !ok {
 		return
 	}
@@ -92,15 +91,25 @@ func (a *API) planGeneration(c *gin.Context, dryRun bool, resolve func(*gin.Cont
 	for _, s := range o.slots {
 		w, h := imagegen.GenSize(s.outW, s.outH, q)
 		for v := 1; v <= in.Variants; v++ {
-			key := imagegen.CacheKey(settings.Provider, settings.Model, s.prompt, s.hashes, q, w, h, v)
+			keyed := s.prompt
+			if o.previewOf != nil {
+				// shortcut: a preview never reuses a product image with the same prompt (it may cost again); fine while previews are drafts.
+				keyed += "\x00preview:" + o.previewOf.String()
+			}
+			key := imagegen.CacheKey(settings.Provider, settings.Model, keyed, s.hashes, q, w, h, v)
 			keys = append(keys, key)
 			plan = append(plan, plannedImage{params: repository.QueueGenerationParams{
 				WorkspaceID: acc.WorkspaceID, ProductID: o.productID, BannerID: o.bannerID, Scene: s.name, Variant: int32(v), Quality: in.Quality, //nolint:gosec // ≤ 10
 				Provider: settings.Provider, Model: settings.Model, Width: int32(w), Height: int32(h), //nolint:gosec // ≤ 2560
-				Prompt: s.prompt, TemplateVersion: version, InputKeys: s.keys, InputHashes: s.hashes,
+				Prompt: s.prompt, TemplateVersion: o.tpl.Version, InputKeys: s.keys, InputHashes: s.hashes,
 				CacheKey: key, EstimateUsd: provider.Estimate(settings.Model, q, w, h, len(s.keys)), Inputs: o.inputs,
+				TemplateID: o.tpl.ID, PreviewTemplateID: o.previewOf,
 			}})
 		}
+	}
+	if o.previewOf != nil && len(plan) > maxPreviewImages {
+		fail(c, http.StatusBadRequest, "too_many", fmt.Sprintf("Mỗi lần tối đa %d ảnh minh hoạ (đang chọn %d): bớt scene hoặc biến thể", maxPreviewImages, len(plan)))
+		return
 	}
 	existing, err := a.Q.FindGenerationsByKeys(ctx, repository.FindGenerationsByKeysParams{WorkspaceID: acc.WorkspaceID, Keys: keys})
 	if err != nil {
@@ -166,8 +175,12 @@ func (a *API) sourceFor(c *gin.Context, productID uuid.UUID, scene string) (repo
 	return src, err
 }
 
-func (a *API) resolveProduct(c *gin.Context, in generateInput, tpl prompt.Template) (owner, bool) {
+func (a *API) resolveProduct(c *gin.Context, in generateInput) (owner, bool) {
 	p, ok := a.loadProduct(c)
+	if !ok {
+		return owner{}, false
+	}
+	tpl, ok := a.templateOf(c, p.TemplateID)
 	if !ok {
 		return owner{}, false
 	}
@@ -184,34 +197,43 @@ func (a *API) resolveProduct(c *gin.Context, in generateInput, tpl prompt.Templa
 		fail(c, http.StatusBadRequest, "no_locks", "Sản phẩm chưa có lock nào: thêm số con, màu, cách buộc trước khi tạo ảnh")
 		return owner{}, false
 	}
-	inputs, err := json.Marshal(productInput{Name: p.Name, Subject: p.Subject, Type: p.Type, Locks: p.Locks, Accessories: p.Accessories, Scenes: p.Scenes})
+	inputs, err := json.Marshal(productInput{Name: p.Name, Subject: p.Subject, Type: p.Type, Locks: p.Locks, Accessories: p.Accessories, Scenes: p.Scenes, TemplateID: idString(p.TemplateID)})
 	if err != nil {
 		internal(c, err)
 		return owner{}, false
 	}
-	o := owner{productID: &p.ID, defaultVariants: 2, inputs: inputs}
+	o := owner{productID: &p.ID, tpl: tpl, defaultVariants: 2, inputs: inputs}
 	for _, scene := range scenes {
 		if !slices.Contains(p.Scenes, scene) {
 			fail(c, http.StatusBadRequest, "unknown_scene", fmt.Sprintf("Sản phẩm không có scene %q", scene))
 			return o, false
 		}
+	}
+	o.slots, ok = a.productSlots(c, p, scenes, tpl.Body)
+	return o, ok
+}
+
+// productSlots builds one slot per scene from the product's photo for it (or its shared photo). Answers errors itself.
+func (a *API) productSlots(c *gin.Context, p repository.Product, scenes []string, tpl prompt.Template) ([]slot, bool) {
+	var slots []slot
+	for _, scene := range scenes {
 		src, err := a.sourceFor(c, p.ID, scene)
 		if notFound(err) {
 			fail(c, http.StatusBadRequest, "missing_source", fmt.Sprintf("Scene %q chưa có ảnh gốc (và chưa có ảnh chung)", scene))
-			return o, false
+			return nil, false
 		}
 		if err != nil {
 			internal(c, err)
-			return o, false
+			return nil, false
 		}
 		text, err := tpl.ProductPrompt(prompt.Product{Name: p.Name, Subject: p.Subject, Locks: p.Locks, Accessories: p.Accessories}, scene)
 		if err != nil {
 			fail(c, http.StatusBadRequest, "unknown_scene", err.Error())
-			return o, false
+			return nil, false
 		}
-		o.slots = append(o.slots, slot{name: scene, prompt: text, keys: []string{src.Key}, hashes: []string{src.Sha256}, outW: productOutputEdge, outH: productOutputEdge})
+		slots = append(slots, slot{name: scene, prompt: text, keys: []string{src.Key}, hashes: []string{src.Sha256}, outW: productOutputEdge, outH: productOutputEdge})
 	}
-	return o, true
+	return slots, true
 }
 
 func (a *API) EstimateGeneration(c *gin.Context) { a.planGeneration(c, true, a.resolveProduct) }
@@ -229,6 +251,7 @@ type Generation struct {
 	Width           int32   `json:"width"`
 	Height          int32   `json:"height"`
 	Prompt          string  `json:"prompt"`
+	TemplateID      string  `json:"templateId"`
 	TemplateVersion int32   `json:"templateVersion"`
 	CostUSD         float64 `json:"costUsd"`
 	CreatedAt       string  `json:"createdAt"`
@@ -240,24 +263,22 @@ type Generation struct {
 }
 
 // listGenerations answers the images of one owner; renderStale compares each render with the
-// target the current template, layout and banner text would produce.
-func (a *API) listGenerations(c *gin.Context, ws uuid.UUID, rows []repository.Generation) {
+// target its template's current version, layout, brand kit and banner text would produce.
+func (a *API) listGenerations(c *gin.Context, rows []repository.Generation) {
 	ctx := c.Request.Context()
-	tpl, err := imagegen.LoadTemplate(ctx, a.Q, ws)
-	if err != nil {
-		internal(c, err)
-		return
-	}
-	labels := map[string]string{} // per scene/layout: same owner, same target
+	tpls := imagegen.Templates{Q: a.Q}
+	labels := map[string]string{} // per template and scene/layout: same owner, same target
 	out := make([]Generation, len(rows))
 	for i, g := range rows {
-		label, ok := labels[g.Scene]
-		if !ok {
-			t, err := imagegen.TargetFor(ctx, a.Q, tpl, g)
-			if err == nil {
-				label = t.Label
+		k := g.TemplateID.String() + "/" + g.Scene
+		label, ok := labels[k]
+		if !ok || g.PreviewTemplateID != nil {
+			if tpl, err := tpls.For(ctx, g); err == nil {
+				if t, err := imagegen.TargetFor(ctx, a.Q, tpl, g); err == nil {
+					label = t.Label
+				}
 			}
-			labels[g.Scene] = label // empty when the layout is gone: everything shows stale
+			labels[k] = label // empty when the layout is gone: everything shows stale
 		}
 		url, renderURL := "", ""
 		if g.OutputKey != "" {
@@ -268,7 +289,7 @@ func (a *API) listGenerations(c *gin.Context, ws uuid.UUID, rows []repository.Ge
 		}
 		out[i] = Generation{
 			ID: g.ID.String(), Scene: g.Scene, Variant: g.Variant, Quality: g.Quality, Status: g.Status, Error: g.Error,
-			URL: url, Model: g.Model, Width: g.Width, Height: g.Height, Prompt: g.Prompt, TemplateVersion: g.TemplateVersion,
+			URL: url, Model: g.Model, Width: g.Width, Height: g.Height, Prompt: g.Prompt, TemplateID: g.TemplateID.String(), TemplateVersion: g.TemplateVersion,
 			CostUSD: g.CostUsd, CreatedAt: iso(g.CreatedAt),
 			RenderURL: renderURL, RenderError: g.RenderError, RenderStale: g.Status == "done" && g.RenderFinish != label,
 		}
@@ -289,25 +310,23 @@ func (a *API) ListGenerations(c *gin.Context) {
 		internal(c, err)
 		return
 	}
-	a.listGenerations(c, p.WorkspaceID, rows)
+	a.listGenerations(c, rows)
 }
 
 // renderAll re-renders done images whose render is missing or stale. No provider call: free.
-func (a *API) renderAll(c *gin.Context, ws uuid.UUID, rows []repository.Generation) {
+func (a *API) renderAll(c *gin.Context, rows []repository.Generation) {
 	if a.Render == nil || a.Storage == nil {
 		fail(c, http.StatusServiceUnavailable, "render_unavailable", "Chưa cấu hình R2 hoặc renderer")
 		return
 	}
 	ctx := c.Request.Context()
-	tpl, err := imagegen.LoadTemplate(ctx, a.Q, ws)
-	if err != nil {
-		internal(c, err)
-		return
-	}
+	tpls := imagegen.Templates{Q: a.Q}
 	rendered, failed := 0, 0
 	for _, g := range rows {
-		if t, err := imagegen.TargetFor(ctx, a.Q, tpl, g); err == nil && g.RenderKey != "" && g.RenderFinish == t.Label {
-			continue
+		if tpl, err := tpls.For(ctx, g); err == nil {
+			if t, err := imagegen.TargetFor(ctx, a.Q, tpl, g); err == nil && g.RenderKey != "" && g.RenderFinish == t.Label {
+				continue
+			}
 		}
 		if err := a.Render(ctx, g, nil); err != nil {
 			failed++
@@ -328,5 +347,5 @@ func (a *API) RenderProduct(c *gin.Context) {
 		internal(c, err)
 		return
 	}
-	a.renderAll(c, p.WorkspaceID, rows)
+	a.renderAll(c, rows)
 }

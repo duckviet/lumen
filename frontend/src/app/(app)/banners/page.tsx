@@ -2,15 +2,14 @@
 
 import Link from "next/link";
 import { FlagBannerIcon, PlusIcon } from "@phosphor-icons/react";
-import { useGetTemplate, useListBanners } from "@/shared/api/generated/api";
+import { useListBanners } from "@/shared/api/generated/api";
+import { useTemplateFor } from "../templates/use-template";
 import type { Banner, Layout } from "@/shared/api/generated/model";
 import { Alert, Badge, PageHeader, buttonLinkClass, errorMessage } from "@/shared/ui/ui";
 
 
 export default function BannersPage() {
   const banners = useListBanners();
-  const template = useGetTemplate();
-  const layouts = template.data?.body.layouts ?? [];
   return (
     <div className="grid gap-8">
       <PageHeader title="Banner" description="Banner promotion và ảnh bìa bài viết. AI vẽ nền, chữ và logo vẽ bằng font thật nên luôn đúng dấu."
@@ -26,14 +25,15 @@ export default function BannersPage() {
         </div>
       )}
       <div className="grid gap-5 md:grid-cols-2">
-        {banners.data?.map((b) => <BannerCard key={b.id} banner={b} layout={layouts.find((l) => l.name === b.layout)} />)}
+        {banners.data?.map((b) => <BannerCard key={b.id} banner={b} />)}
       </div>
     </div>
   );
 }
 
 /** Miniature of the layout in the workspace's banner colours, copy placed in the text zone in the banner's own type. */
-function BannerCard({ banner: b, layout: l }: { banner: Banner; layout?: Layout }) {
+function BannerCard({ banner: b }: { banner: Banner }) {
+  const l = useTemplateFor(b.templateId).data?.body.layouts.find((x) => x.name === b.layout);
   const z = l?.overlay ? l.textZone : undefined;
   const ratio = l ? l.width / l.height : 16 / 9;
   // Every card shares a 16:9 frame; the preview keeps the layout's real ratio inside it.

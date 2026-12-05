@@ -5,12 +5,13 @@ import { useParams, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import {
-  getGetBannerQueryKey, getListBannerGenerationsQueryKey, getListBannersQueryKey, useDeleteBanner, useGetBanner, useGetTemplate, useUpdateBanner,
+  getGetBannerQueryKey, getListBannerGenerationsQueryKey, getListBannersQueryKey, useDeleteBanner, useGetBanner, useUpdateBanner,
 } from "@/shared/api/generated/api";
 import type { Banner, BannerInput } from "@/shared/api/generated/model";
 import {Alert, Badge, Button, Card, PageHeader, SectionTitle, errorMessage} from "@/shared/ui/ui";
 import { GeneratePanel } from "../../generate-panel";
 import { BannerForm } from "../banner-form";
+import { useTemplateFor } from "../../templates/use-template";
 
 export default function BannerPage() {
   const { id } = useParams<{ id: string }>();
@@ -23,7 +24,7 @@ export default function BannerPage() {
 function Editor({ banner: b }: { banner: Banner }) {
   const qc = useQueryClient();
   const router = useRouter();
-  const template = useGetTemplate();
+  const template = useTemplateFor(b.templateId);
   const layout = template.data?.body.layouts.find((l) => l.name === b.layout);
   const update = useUpdateBanner({
     mutation: {
@@ -45,7 +46,7 @@ function Editor({ banner: b }: { banner: Banner }) {
         description={<span className="flex flex-wrap items-center gap-2"><span className="font-mono">{b.slug}</span><Badge tone="accent">{b.layout}</Badge></span>} />
       <GeneratePanel kind="banner" id={b.id} defaultVariants={2} aspect={layout ? [layout.width, layout.height] : [16, 9]} current={b}
         onApply={(i) => {
-          setDraft({ n: draft.n + 1, values: { ...b, title: i.title ?? b.title, layout: i.layout ?? b.layout, scene: i.scene, productIds: i.productIds, text: i.text } });
+          setDraft({ n: draft.n + 1, values: { ...b, title: i.title ?? b.title, layout: i.layout ?? b.layout, scene: i.scene, productIds: i.productIds, text: i.text, templateId: i.templateId === undefined ? b.templateId : i.templateId } });
           form.current?.scrollIntoView({ behavior: "smooth" });
         }}
         inputsKey={[b.layout, b.scene, ...b.productIds].join(",")}

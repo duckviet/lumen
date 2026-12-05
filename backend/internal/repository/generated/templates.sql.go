@@ -13,14 +13,48 @@ import (
 	"github.com/google/uuid"
 )
 
+const appendBrandKitVersion = `-- name: AppendBrandKitVersion :one
+INSERT INTO brand_kit_versions (brand_kit_id, version, body, note, author_id)
+SELECT $1, coalesce(max(version), 0) + 1, $2, $3, $4 FROM brand_kit_versions WHERE brand_kit_id = $1
+RETURNING id, brand_kit_id, version, body, note, author_id, created_at
+`
+
+type AppendBrandKitVersionParams struct {
+	BrandKitID uuid.UUID
+	Body       json.RawMessage
+	Note       string
+	AuthorID   *uuid.UUID
+}
+
+func (q *Queries) AppendBrandKitVersion(ctx context.Context, arg AppendBrandKitVersionParams) (BrandKitVersion, error) {
+	row := q.db.QueryRow(ctx, appendBrandKitVersion,
+		arg.BrandKitID,
+		arg.Body,
+		arg.Note,
+		arg.AuthorID,
+	)
+	var i BrandKitVersion
+	err := row.Scan(
+		&i.ID,
+		&i.BrandKitID,
+		&i.Version,
+		&i.Body,
+		&i.Note,
+		&i.AuthorID,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const appendTemplateVersion = `-- name: AppendTemplateVersion :one
-INSERT INTO template_versions (workspace_id, version, body, note, author_id)
-SELECT $1, coalesce(max(version), 0) + 1, $2, $3, $4 FROM template_versions WHERE workspace_id = $1
-RETURNING id, workspace_id, version, body, note, author_id, created_at
+INSERT INTO template_versions (workspace_id, template_id, version, body, note, author_id)
+SELECT $1, $2, coalesce(max(version), 0) + 1, $3, $4, $5 FROM template_versions WHERE template_id = $2
+RETURNING id, workspace_id, version, body, note, author_id, created_at, template_id
 `
 
 type AppendTemplateVersionParams struct {
 	WorkspaceID uuid.UUID
+	TemplateID  uuid.UUID
 	Body        json.RawMessage
 	Note        string
 	AuthorID    *uuid.UUID
@@ -30,6 +64,7 @@ type AppendTemplateVersionParams struct {
 func (q *Queries) AppendTemplateVersion(ctx context.Context, arg AppendTemplateVersionParams) (TemplateVersion, error) {
 	row := q.db.QueryRow(ctx, appendTemplateVersion,
 		arg.WorkspaceID,
+		arg.TemplateID,
 		arg.Body,
 		arg.Note,
 		arg.AuthorID,
@@ -43,20 +78,181 @@ func (q *Queries) AppendTemplateVersion(ctx context.Context, arg AppendTemplateV
 		&i.Note,
 		&i.AuthorID,
 		&i.CreatedAt,
+		&i.TemplateID,
 	)
 	return i, err
 }
 
-const currentTemplate = `-- name: CurrentTemplate :one
-SELECT id, workspace_id, version, body, note, author_id, created_at FROM template_versions WHERE workspace_id = $1 ORDER BY version DESC LIMIT 1
+const clearDefaultTemplate = `-- name: ClearDefaultTemplate :exec
+UPDATE templates SET is_default = false WHERE workspace_id = $1 AND is_default
 `
 
-func (q *Queries) CurrentTemplate(ctx context.Context, workspaceID uuid.UUID) (TemplateVersion, error) {
-	row := q.db.QueryRow(ctx, currentTemplate, workspaceID)
+func (q *Queries) ClearDefaultTemplate(ctx context.Context, workspaceID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, clearDefaultTemplate, workspaceID)
+	return err
+}
+
+const createBrandKit = `-- name: CreateBrandKit :one
+INSERT INTO brand_kits (workspace_id, name) VALUES ($1, $2) RETURNING id, workspace_id, name, created_at
+`
+
+type CreateBrandKitParams struct {
+	WorkspaceID uuid.UUID
+	Name        string
+}
+
+func (q *Queries) CreateBrandKit(ctx context.Context, arg CreateBrandKitParams) (BrandKit, error) {
+	row := q.db.QueryRow(ctx, createBrandKit, arg.WorkspaceID, arg.Name)
+	var i BrandKit
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.Name,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const createTemplate = `-- name: CreateTemplate :one
+INSERT INTO templates (workspace_id, name, tags, brand_kit_id) VALUES ($1, $2, $3, $4) RETURNING id, workspace_id, name, tags, brand_kit_id, cover_key, is_default, archived, created_at
+`
+
+type CreateTemplateParams struct {
+	WorkspaceID uuid.UUID
+	Name        string
+	Tags        []string
+	BrandKitID  *uuid.UUID
+}
+
+func (q *Queries) CreateTemplate(ctx context.Context, arg CreateTemplateParams) (Template, error) {
+	row := q.db.QueryRow(ctx, createTemplate,
+		arg.WorkspaceID,
+		arg.Name,
+		arg.Tags,
+		arg.BrandKitID,
+	)
+	var i Template
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.Name,
+		&i.Tags,
+		&i.BrandKitID,
+		&i.CoverKey,
+		&i.IsDefault,
+		&i.Archived,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const currentBrandKitVersion = `-- name: CurrentBrandKitVersion :one
+SELECT id, brand_kit_id, version, body, note, author_id, created_at FROM brand_kit_versions WHERE brand_kit_id = $1 ORDER BY version DESC LIMIT 1
+`
+
+func (q *Queries) CurrentBrandKitVersion(ctx context.Context, brandKitID uuid.UUID) (BrandKitVersion, error) {
+	row := q.db.QueryRow(ctx, currentBrandKitVersion, brandKitID)
+	var i BrandKitVersion
+	err := row.Scan(
+		&i.ID,
+		&i.BrandKitID,
+		&i.Version,
+		&i.Body,
+		&i.Note,
+		&i.AuthorID,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const currentTemplateVersion = `-- name: CurrentTemplateVersion :one
+SELECT id, workspace_id, version, body, note, author_id, created_at, template_id FROM template_versions WHERE template_id = $1 ORDER BY version DESC LIMIT 1
+`
+
+func (q *Queries) CurrentTemplateVersion(ctx context.Context, templateID uuid.UUID) (TemplateVersion, error) {
+	row := q.db.QueryRow(ctx, currentTemplateVersion, templateID)
 	var i TemplateVersion
 	err := row.Scan(
 		&i.ID,
 		&i.WorkspaceID,
+		&i.Version,
+		&i.Body,
+		&i.Note,
+		&i.AuthorID,
+		&i.CreatedAt,
+		&i.TemplateID,
+	)
+	return i, err
+}
+
+const defaultTemplate = `-- name: DefaultTemplate :one
+SELECT id, workspace_id, name, tags, brand_kit_id, cover_key, is_default, archived, created_at FROM templates WHERE workspace_id = $1 AND is_default
+`
+
+func (q *Queries) DefaultTemplate(ctx context.Context, workspaceID uuid.UUID) (Template, error) {
+	row := q.db.QueryRow(ctx, defaultTemplate, workspaceID)
+	var i Template
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.Name,
+		&i.Tags,
+		&i.BrandKitID,
+		&i.CoverKey,
+		&i.IsDefault,
+		&i.Archived,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const ensureDefaultTemplate = `-- name: EnsureDefaultTemplate :exec
+INSERT INTO templates (workspace_id, name, is_default) VALUES ($1, 'Mặc định', true)
+ON CONFLICT (workspace_id) WHERE is_default DO NOTHING
+`
+
+// Workspaces created after the template migration get their default template on first use.
+func (q *Queries) EnsureDefaultTemplate(ctx context.Context, workspaceID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, ensureDefaultTemplate, workspaceID)
+	return err
+}
+
+const getBrandKit = `-- name: GetBrandKit :one
+SELECT id, workspace_id, name, created_at FROM brand_kits WHERE id = $1 AND workspace_id = $2
+`
+
+type GetBrandKitParams struct {
+	ID          uuid.UUID
+	WorkspaceID uuid.UUID
+}
+
+func (q *Queries) GetBrandKit(ctx context.Context, arg GetBrandKitParams) (BrandKit, error) {
+	row := q.db.QueryRow(ctx, getBrandKit, arg.ID, arg.WorkspaceID)
+	var i BrandKit
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.Name,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const getBrandKitVersion = `-- name: GetBrandKitVersion :one
+SELECT id, brand_kit_id, version, body, note, author_id, created_at FROM brand_kit_versions WHERE brand_kit_id = $1 AND version = $2
+`
+
+type GetBrandKitVersionParams struct {
+	BrandKitID uuid.UUID
+	Version    int32
+}
+
+func (q *Queries) GetBrandKitVersion(ctx context.Context, arg GetBrandKitVersionParams) (BrandKitVersion, error) {
+	row := q.db.QueryRow(ctx, getBrandKitVersion, arg.BrandKitID, arg.Version)
+	var i BrandKitVersion
+	err := row.Scan(
+		&i.ID,
+		&i.BrandKitID,
 		&i.Version,
 		&i.Body,
 		&i.Note,
@@ -85,17 +281,43 @@ func (q *Queries) GetSettings(ctx context.Context, workspaceID uuid.UUID) (Works
 	return i, err
 }
 
+const getTemplate = `-- name: GetTemplate :one
+SELECT id, workspace_id, name, tags, brand_kit_id, cover_key, is_default, archived, created_at FROM templates WHERE id = $1 AND workspace_id = $2
+`
+
+type GetTemplateParams struct {
+	ID          uuid.UUID
+	WorkspaceID uuid.UUID
+}
+
+func (q *Queries) GetTemplate(ctx context.Context, arg GetTemplateParams) (Template, error) {
+	row := q.db.QueryRow(ctx, getTemplate, arg.ID, arg.WorkspaceID)
+	var i Template
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.Name,
+		&i.Tags,
+		&i.BrandKitID,
+		&i.CoverKey,
+		&i.IsDefault,
+		&i.Archived,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getTemplateVersion = `-- name: GetTemplateVersion :one
-SELECT id, workspace_id, version, body, note, author_id, created_at FROM template_versions WHERE workspace_id = $1 AND version = $2
+SELECT id, workspace_id, version, body, note, author_id, created_at, template_id FROM template_versions WHERE template_id = $1 AND version = $2
 `
 
 type GetTemplateVersionParams struct {
-	WorkspaceID uuid.UUID
-	Version     int32
+	TemplateID uuid.UUID
+	Version    int32
 }
 
 func (q *Queries) GetTemplateVersion(ctx context.Context, arg GetTemplateVersionParams) (TemplateVersion, error) {
-	row := q.db.QueryRow(ctx, getTemplateVersion, arg.WorkspaceID, arg.Version)
+	row := q.db.QueryRow(ctx, getTemplateVersion, arg.TemplateID, arg.Version)
 	var i TemplateVersion
 	err := row.Scan(
 		&i.ID,
@@ -105,14 +327,97 @@ func (q *Queries) GetTemplateVersion(ctx context.Context, arg GetTemplateVersion
 		&i.Note,
 		&i.AuthorID,
 		&i.CreatedAt,
+		&i.TemplateID,
 	)
 	return i, err
+}
+
+const listBrandKitVersions = `-- name: ListBrandKitVersions :many
+SELECT v.id, v.version, v.note, v.created_at, coalesce(a.display_name, '') AS author
+FROM brand_kit_versions v LEFT JOIN accounts a ON a.id = v.author_id
+WHERE v.brand_kit_id = $1 ORDER BY v.version DESC
+`
+
+type ListBrandKitVersionsRow struct {
+	ID        uuid.UUID
+	Version   int32
+	Note      string
+	CreatedAt time.Time
+	Author    string
+}
+
+func (q *Queries) ListBrandKitVersions(ctx context.Context, brandKitID uuid.UUID) ([]ListBrandKitVersionsRow, error) {
+	rows, err := q.db.Query(ctx, listBrandKitVersions, brandKitID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListBrandKitVersionsRow{}
+	for rows.Next() {
+		var i ListBrandKitVersionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Version,
+			&i.Note,
+			&i.CreatedAt,
+			&i.Author,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listBrandKits = `-- name: ListBrandKits :many
+SELECT k.id, k.workspace_id, k.name, k.created_at, coalesce((SELECT max(version) FROM brand_kit_versions v WHERE v.brand_kit_id = k.id), 0)::int AS version,
+       (SELECT count(*) FROM templates t WHERE t.brand_kit_id = k.id AND NOT t.archived)::int AS templates
+FROM brand_kits k WHERE k.workspace_id = $1 ORDER BY k.created_at
+`
+
+type ListBrandKitsRow struct {
+	ID          uuid.UUID
+	WorkspaceID uuid.UUID
+	Name        string
+	CreatedAt   time.Time
+	Version     int32
+	Templates   int32
+}
+
+func (q *Queries) ListBrandKits(ctx context.Context, workspaceID uuid.UUID) ([]ListBrandKitsRow, error) {
+	rows, err := q.db.Query(ctx, listBrandKits, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListBrandKitsRow{}
+	for rows.Next() {
+		var i ListBrandKitsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.Name,
+			&i.CreatedAt,
+			&i.Version,
+			&i.Templates,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listTemplateVersions = `-- name: ListTemplateVersions :many
 SELECT tv.id, tv.version, tv.note, tv.created_at, coalesce(a.display_name, '') AS author
 FROM template_versions tv LEFT JOIN accounts a ON a.id = tv.author_id
-WHERE tv.workspace_id = $1
+WHERE tv.template_id = $1
 ORDER BY tv.version DESC
 `
 
@@ -124,8 +429,8 @@ type ListTemplateVersionsRow struct {
 	Author    string
 }
 
-func (q *Queries) ListTemplateVersions(ctx context.Context, workspaceID uuid.UUID) ([]ListTemplateVersionsRow, error) {
-	rows, err := q.db.Query(ctx, listTemplateVersions, workspaceID)
+func (q *Queries) ListTemplateVersions(ctx context.Context, templateID uuid.UUID) ([]ListTemplateVersionsRow, error) {
+	rows, err := q.db.Query(ctx, listTemplateVersions, templateID)
 	if err != nil {
 		return nil, err
 	}
@@ -148,6 +453,188 @@ func (q *Queries) ListTemplateVersions(ctx context.Context, workspaceID uuid.UUI
 		return nil, err
 	}
 	return items, nil
+}
+
+const listTemplates = `-- name: ListTemplates :many
+SELECT t.id, t.workspace_id, t.name, t.tags, t.brand_kit_id, t.cover_key, t.is_default, t.archived, t.created_at,
+       coalesce((SELECT max(version) FROM template_versions v WHERE v.template_id = t.id), 0)::int AS version,
+       (SELECT count(*) FROM products p WHERE p.workspace_id = t.workspace_id
+          AND (p.template_id = t.id OR (p.template_id IS NULL AND t.is_default)))::int AS products,
+       (SELECT count(*) FROM banners b WHERE b.workspace_id = t.workspace_id
+          AND (b.template_id = t.id OR (b.template_id IS NULL AND t.is_default)))::int AS banners
+FROM templates t
+WHERE t.workspace_id = $1
+ORDER BY t.archived, t.is_default DESC, t.name
+`
+
+type ListTemplatesRow struct {
+	ID          uuid.UUID
+	WorkspaceID uuid.UUID
+	Name        string
+	Tags        []string
+	BrandKitID  *uuid.UUID
+	CoverKey    string
+	IsDefault   bool
+	Archived    bool
+	CreatedAt   time.Time
+	Version     int32
+	Products    int32
+	Banners     int32
+}
+
+// Library: each template with its latest version and how many products and banners use it.
+func (q *Queries) ListTemplates(ctx context.Context, workspaceID uuid.UUID) ([]ListTemplatesRow, error) {
+	rows, err := q.db.Query(ctx, listTemplates, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTemplatesRow{}
+	for rows.Next() {
+		var i ListTemplatesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.Name,
+			&i.Tags,
+			&i.BrandKitID,
+			&i.CoverKey,
+			&i.IsDefault,
+			&i.Archived,
+			&i.CreatedAt,
+			&i.Version,
+			&i.Products,
+			&i.Banners,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const markDefaultTemplate = `-- name: MarkDefaultTemplate :execrows
+UPDATE templates SET is_default = true WHERE id = $1 AND workspace_id = $2 AND NOT archived
+`
+
+type MarkDefaultTemplateParams struct {
+	ID          uuid.UUID
+	WorkspaceID uuid.UUID
+}
+
+func (q *Queries) MarkDefaultTemplate(ctx context.Context, arg MarkDefaultTemplateParams) (int64, error) {
+	result, err := q.db.Exec(ctx, markDefaultTemplate, arg.ID, arg.WorkspaceID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const renameBrandKit = `-- name: RenameBrandKit :one
+UPDATE brand_kits SET name = $3 WHERE id = $1 AND workspace_id = $2 RETURNING id, workspace_id, name, created_at
+`
+
+type RenameBrandKitParams struct {
+	ID          uuid.UUID
+	WorkspaceID uuid.UUID
+	Name        string
+}
+
+func (q *Queries) RenameBrandKit(ctx context.Context, arg RenameBrandKitParams) (BrandKit, error) {
+	row := q.db.QueryRow(ctx, renameBrandKit, arg.ID, arg.WorkspaceID, arg.Name)
+	var i BrandKit
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.Name,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const setTemplateCover = `-- name: SetTemplateCover :exec
+UPDATE templates SET cover_key = $3 WHERE id = $1 AND workspace_id = $2
+`
+
+type SetTemplateCoverParams struct {
+	ID          uuid.UUID
+	WorkspaceID uuid.UUID
+	CoverKey    string
+}
+
+func (q *Queries) SetTemplateCover(ctx context.Context, arg SetTemplateCoverParams) error {
+	_, err := q.db.Exec(ctx, setTemplateCover, arg.ID, arg.WorkspaceID, arg.CoverKey)
+	return err
+}
+
+const templatesOfBrandKit = `-- name: TemplatesOfBrandKit :many
+SELECT id, name FROM templates WHERE brand_kit_id = $1 AND NOT archived ORDER BY name
+`
+
+type TemplatesOfBrandKitRow struct {
+	ID   uuid.UUID
+	Name string
+}
+
+func (q *Queries) TemplatesOfBrandKit(ctx context.Context, brandKitID *uuid.UUID) ([]TemplatesOfBrandKitRow, error) {
+	rows, err := q.db.Query(ctx, templatesOfBrandKit, brandKitID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TemplatesOfBrandKitRow{}
+	for rows.Next() {
+		var i TemplatesOfBrandKitRow
+		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const updateTemplateMeta = `-- name: UpdateTemplateMeta :one
+UPDATE templates SET name = $3, tags = $4, brand_kit_id = $5, archived = $6
+WHERE id = $1 AND workspace_id = $2 RETURNING id, workspace_id, name, tags, brand_kit_id, cover_key, is_default, archived, created_at
+`
+
+type UpdateTemplateMetaParams struct {
+	ID          uuid.UUID
+	WorkspaceID uuid.UUID
+	Name        string
+	Tags        []string
+	BrandKitID  *uuid.UUID
+	Archived    bool
+}
+
+func (q *Queries) UpdateTemplateMeta(ctx context.Context, arg UpdateTemplateMetaParams) (Template, error) {
+	row := q.db.QueryRow(ctx, updateTemplateMeta,
+		arg.ID,
+		arg.WorkspaceID,
+		arg.Name,
+		arg.Tags,
+		arg.BrandKitID,
+		arg.Archived,
+	)
+	var i Template
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.Name,
+		&i.Tags,
+		&i.BrandKitID,
+		&i.CoverKey,
+		&i.IsDefault,
+		&i.Archived,
+		&i.CreatedAt,
+	)
+	return i, err
 }
 
 const upsertSettings = `-- name: UpsertSettings :one

@@ -59,8 +59,10 @@ func main() {
 		log.Warn("IMAGE_PROVIDER_FAKE=1: images are solid placeholders, nothing is billed")
 	}
 	var suggester suggest.Suggester
+	var stylist suggest.Stylist
 	if key := os.Getenv("OPENAI_API_KEY"); key != "" {
-		suggester = suggest.NewOpenAI(key, os.Getenv("SUGGEST_MODEL"))
+		o := suggest.NewOpenAI(key, os.Getenv("SUGGEST_MODEL"))
+		suggester, stylist = o, o
 	}
 	worker := &imagegen.Worker{Q: q, Storage: storage, Providers: providers, Log: log, Slots: 10, Poll: 2 * time.Second}
 	workerDone := make(chan struct{})
@@ -77,6 +79,7 @@ func main() {
 		Wake:           worker.Wake,
 		Render:         worker.Render,
 		Suggester:      suggester,
+		Stylist:        stylist,
 	}}))
 	stop()
 	<-workerDone // in-flight images finish or stay 'running' and are requeued on the next start

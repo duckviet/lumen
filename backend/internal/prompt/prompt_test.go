@@ -54,3 +54,43 @@ func TestValidateRejects(t *testing.T) {
 		}
 	}
 }
+
+func TestStylePromptAndResolve(t *testing.T) {
+	s := DefaultStyle()
+	s.Warmth, s.Colors = 2, []string{"lucky_red"}
+	s.Custom = []Option{{Group: "accessories", ID: "envelope", Label: "Lì xì", Prompt: "red envelopes"}}
+	s.Accessories = append(s.Accessories, "envelope")
+	got := s.Prompt()
+	want := "Dark slate stone surfaces. A single soft key light from the upper right with a gentle rim light. Warm golden light. Touches of lucky red. Styling props: a few kumquat halves, red envelopes. Editorial, cinematic, high-end restaurant mood."
+	if got != want {
+		t.Fatalf("style prompt\n got %q\nwant %q", got, want)
+	}
+	tpl := Default()
+	tpl.Style = &s
+	tpl.Brand = ""
+	if err := tpl.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	k := DefaultKit()
+	k.Negative = "neon"
+	r := tpl.Resolve(k)
+	if !strings.HasPrefix(r.Brand, k.Prompt+" Dark slate") || !strings.HasSuffix(r.Negative, ", neon") {
+		t.Fatalf("resolve: %q / %q", r.Brand, r.Negative)
+	}
+	tpl.BrandCustom, tpl.Brand = true, "Hand written."
+	if tpl.Resolve(k).Brand != "Hand written." {
+		t.Fatal("custom brand must survive")
+	}
+	s.Background = "lava"
+	if (Template{Brand: "x", Style: &s}).Validate() == nil {
+		t.Fatal("unknown option must be rejected")
+	}
+	if err := DefaultKit().Validate(); err != nil {
+		t.Fatal(err)
+	}
+	bad := DefaultKit()
+	bad.Fonts.Body = "comic-sans"
+	if bad.Validate() == nil {
+		t.Fatal("unknown font must be rejected")
+	}
+}

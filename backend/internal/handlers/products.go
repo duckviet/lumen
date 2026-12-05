@@ -43,6 +43,7 @@ type Product struct {
 	Locks       []string `json:"locks"`
 	Accessories string   `json:"accessories"`
 	Scenes      []string `json:"scenes"`
+	TemplateID  *string  `json:"templateId"` // null = the workspace default template
 	Sources     []Source `json:"sources"`
 	UpdatedAt   string   `json:"updatedAt"`
 }
@@ -50,7 +51,7 @@ type Product struct {
 func (a *API) toProduct(p repository.Product, sources []repository.ProductSource) Product {
 	out := Product{
 		ID: p.ID.String(), SKU: p.Sku, Name: p.Name, Subject: p.Subject, Type: p.Type,
-		Locks: p.Locks, Accessories: p.Accessories, Scenes: p.Scenes, Sources: []Source{},
+		Locks: p.Locks, Accessories: p.Accessories, Scenes: p.Scenes, TemplateID: idString(p.TemplateID), Sources: []Source{},
 		UpdatedAt: iso(p.UpdatedAt),
 	}
 	for _, s := range sources {
@@ -80,6 +81,7 @@ type productInput struct {
 	Locks       []string `json:"locks"`
 	Accessories string   `json:"accessories"`
 	Scenes      []string `json:"scenes"`
+	TemplateID  *string  `json:"templateId,omitempty"`
 }
 
 // clean trims fields, drops empty locks and duplicate scenes; returns a user-facing error message.
@@ -121,20 +123,23 @@ func (in *productInput) clean() string {
 	return ""
 }
 
-// scenesExist answers 400 itself when a scene is missing from the current template.
-func (a *API) scenesExist(c *gin.Context, scenes []string) bool {
-	tpl, _, err := a.currentTemplate(c.Request.Context(), current(c).WorkspaceID)
-	if err != nil {
-		internal(c, err)
-		return false
+// productTemplate checks the chosen template and that it has every scene; it answers 400 itself.
+func (a *API) productTemplate(c *gin.Context, in productInput) (*uuid.UUID, bool) {
+	id, ok := a.parseTemplateID(c, in.TemplateID)
+	if !ok {
+		return nil, false
 	}
-	for _, s := range scenes {
-		if _, ok := tpl.Scene(s); !ok {
+	tpl, ok := a.templateOf(c, id)
+	if !ok {
+		return nil, false
+	}
+	for _, s := range in.Scenes {
+		if _, ok := tpl.Body.Scene(s); !ok {
 			fail(c, http.StatusBadRequest, "unknown_scene", "Scene \""+s+"\" chưa có trong template")
-			return false
+			return nil, false
 		}
 	}
-	return true
+	return id, true
 }
 
 func (a *API) ListProducts(c *gin.Context) {
@@ -198,7 +203,8 @@ func (a *API) CreateProduct(c *gin.Context) {
 		fail(c, http.StatusBadRequest, "invalid_input", msg)
 		return
 	}
-	if !a.scenesExist(c, in.Scenes) {
+	tid, ok := a.productTemplate(c, in)
+	if !ok {
 		return
 	}
 	if !skuPattern.MatchString(in.SKU) {
@@ -207,7 +213,7 @@ func (a *API) CreateProduct(c *gin.Context) {
 	}
 	p, err := a.Q.CreateProduct(c.Request.Context(), repository.CreateProductParams{
 		WorkspaceID: current(c).WorkspaceID, Sku: in.SKU, Name: in.Name, Subject: in.Subject, Type: in.Type,
-		Locks: in.Locks, Accessories: in.Accessories, Scenes: in.Scenes,
+		Locks: in.Locks, Accessories: in.Accessories, Scenes: in.Scenes, TemplateID: tid,
 	})
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -237,12 +243,13 @@ func (a *API) UpdateProduct(c *gin.Context) {
 		fail(c, http.StatusBadRequest, "invalid_input", msg)
 		return
 	}
-	if !a.scenesExist(c, in.Scenes) {
+	tid, ok := a.productTemplate(c, in)
+	if !ok {
 		return
 	}
 	p, err := a.Q.UpdateProduct(c.Request.Context(), repository.UpdateProductParams{
 		ID: p.ID, WorkspaceID: p.WorkspaceID, Name: in.Name, Subject: in.Subject, Type: in.Type,
-		Locks: in.Locks, Accessories: in.Accessories, Scenes: in.Scenes,
+		Locks: in.Locks, Accessories: in.Accessories, Scenes: in.Scenes, TemplateID: tid,
 	})
 	if err != nil {
 		internal(c, err)

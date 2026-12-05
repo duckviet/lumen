@@ -93,7 +93,8 @@ func TestLegacyImport(t *testing.T) {
 	if err != nil || !strings.Contains(strings.Join(rep.Lines, "\n"), "tom: đã có, bỏ qua") || !strings.Contains(rep.Lines[0], "bỏ qua") {
 		t.Fatalf("rerun: %v %v", err, rep.Lines)
 	}
-	versions, _ := q.ListTemplateVersions(ctx, ws.ID)
+	def, _ := q.DefaultTemplate(ctx, ws.ID)
+	versions, _ := q.ListTemplateVersions(ctx, def.ID)
 	if len(versions) != 1 {
 		t.Fatalf("template versions = %d, want 1", len(versions))
 	}

@@ -7,11 +7,15 @@
  */
 import type { Layout } from "./layout";
 import type { Scene } from "./scene";
+import type { Style } from "./style";
 import type { TemplateChecklists } from "./templateChecklists";
 import type { TemplateFinish } from "./templateFinish";
 
 export interface Template {
+  /** Written from the kit and style unless brandCustom (or no style) */
   brand: string;
+  style?: Style;
+  brandCustom?: boolean;
   noText: string;
   people: string;
   negative: string;

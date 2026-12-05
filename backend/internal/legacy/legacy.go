@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"lumen/backend/internal/handlers"
+	"lumen/backend/internal/imagegen"
 	"lumen/backend/internal/media"
 	"lumen/backend/internal/prompt"
 	repository "lumen/backend/internal/repository/generated"
@@ -94,7 +95,11 @@ func (r *Report) add(format string, a ...any) { r.Lines = append(r.Lines, fmt.Sp
 func Import(ctx context.Context, q *repository.Queries, st *media.Storage, ws uuid.UUID, dir string, maxBytes int64) (Report, error) {
 	var rep Report
 	tpl := prompt.Default()
-	row, err := q.CurrentTemplate(ctx, ws)
+	tid, err := imagegen.DefaultTemplateID(ctx, q, ws)
+	if err != nil {
+		return rep, err
+	}
+	row, err := q.CurrentTemplateVersion(ctx, tid)
 	switch {
 	case err == nil:
 		rep.add("template: workspace đã có version, bỏ qua")
@@ -112,7 +117,7 @@ func Import(ctx context.Context, q *repository.Queries, st *media.Storage, ws uu
 			return rep, fmt.Errorf("legacy template.json: %w", err)
 		}
 		body, _ := json.Marshal(tpl)
-		if _, err := q.AppendTemplateVersion(ctx, repository.AppendTemplateVersionParams{WorkspaceID: ws, Body: body, Note: "Import từ CLI cũ"}); err != nil {
+		if _, err := q.AppendTemplateVersion(ctx, repository.AppendTemplateVersionParams{WorkspaceID: ws, TemplateID: tid, Body: body, Note: "Import từ CLI cũ"}); err != nil {
 			return rep, err
 		}
 		rep.add("template: đã import thành version 1")

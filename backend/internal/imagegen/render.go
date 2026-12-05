@@ -12,9 +12,6 @@ import (
 	_ "image/png"
 	"strconv"
 
-	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
-
 	"lumen/backend/internal/overlay"
 	"lumen/backend/internal/prompt"
 	"lumen/backend/internal/render"
@@ -23,19 +20,6 @@ import (
 
 // ProductOutputEdge: product photos are delivered at 1200×1200.
 const ProductOutputEdge = 1200
-
-// LoadTemplate returns the workspace's current template (the built-in default when unsaved).
-func LoadTemplate(ctx context.Context, q *repository.Queries, ws uuid.UUID) (prompt.Template, error) {
-	tpl := prompt.Default()
-	row, err := q.CurrentTemplate(ctx, ws)
-	if err == nil {
-		err = json.Unmarshal(row.Body, &tpl)
-	}
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return tpl, err
-	}
-	return tpl, nil
-}
 
 // FinishLabel identifies the finish a render was made with.
 func FinishLabel(f render.Finish) string {
@@ -51,11 +35,15 @@ type Target struct {
 	Zone    prompt.Box
 	Text    overlay.Text
 	Finish  render.Finish
+	Kit     prompt.BrandKit
 	Label   string
 }
 
-// OwnerSlug is the product SKU or banner slug that names the generation's files.
+// OwnerSlug is the product SKU, banner slug or template preview name that names the generation's files.
 func OwnerSlug(ctx context.Context, q *repository.Queries, g repository.Generation) (string, error) {
+	if g.PreviewTemplateID != nil {
+		return "minh-hoa-" + g.PreviewTemplateID.String()[:8], nil
+	}
 	if g.ProductID != nil {
 		p, err := q.GetProduct(ctx, repository.GetProductParams{ID: *g.ProductID, WorkspaceID: g.WorkspaceID})
 		return p.Sku, err
@@ -67,15 +55,17 @@ func OwnerSlug(ctx context.Context, q *repository.Queries, g repository.Generati
 	return b.Slug, err
 }
 
-func TargetFor(ctx context.Context, q *repository.Queries, tpl prompt.Template, g repository.Generation) (Target, error) {
-	t := Target{Finish: render.Finish{Grain: tpl.Finish.Grain, Vignette: tpl.Finish.Vignette}}
+// TargetFor is how g is delivered under template r (see TemplateFor).
+func TargetFor(ctx context.Context, q *repository.Queries, r Resolved, g repository.Generation) (Target, error) {
+	tpl := r.Body
+	t := Target{Finish: render.Finish{Grain: tpl.Finish.Grain, Vignette: tpl.Finish.Vignette}, Kit: r.Kit}
 	t.Label = FinishLabel(t.Finish)
 	slug, err := OwnerSlug(ctx, q, g)
 	if err != nil {
 		return t, err
 	}
 	t.Slug = slug
-	if g.ProductID != nil {
+	if g.BannerID == nil {
 		t.W, t.H = ProductOutputEdge, ProductOutputEdge
 		return t, nil
 	}
@@ -94,7 +84,9 @@ func TargetFor(ctx context.Context, q *repository.Queries, tpl prompt.Template, 
 			return t, err
 		}
 	}
-	id, _ := json.Marshal([]any{l, t.Text})
+	drawn := r.Kit // the overlay draws colours, fonts, logo and button; the kit's prompt words do not reach it
+	drawn.Prompt, drawn.Negative = "", ""
+	id, _ := json.Marshal([]any{l, t.Text, drawn})
 	sum := sha256.Sum256(id)
 	t.Label += " layout+text=" + hex.EncodeToString(sum[:4])
 	return t, nil
@@ -121,7 +113,7 @@ func (w *Worker) render(ctx context.Context, g repository.Generation, raw []byte
 	if err != nil {
 		return fmt.Errorf("ảnh gen không đọc được: %w", err)
 	}
-	tpl, err := LoadTemplate(ctx, w.Q, g.WorkspaceID)
+	tpl, err := TemplateFor(ctx, w.Q, g)
 	if err != nil {
 		return err
 	}
@@ -132,7 +124,15 @@ func (w *Worker) render(ctx context.Context, g repository.Generation, raw []byte
 	seed, _ := strconv.ParseUint(g.CacheKey[:16], 16, 64) // same inputs => same bytes => reviews stay valid
 	var out image.Image = render.Apply(img, t.W, t.H, t.Finish, seed)
 	if t.Overlay {
-		if out, err = overlay.Render(ctx, out, t.W, t.H, t.Zone, t.Text); err != nil {
+		var get func(context.Context, string) ([]byte, error)
+		if w.Storage != nil {
+			get = w.Storage.Get
+		}
+		brand, err := BrandFor(ctx, get, t.Kit)
+		if err != nil {
+			return err
+		}
+		if out, err = overlay.Render(ctx, out, t.W, t.H, t.Zone, t.Text, brand); err != nil {
 			return err
 		}
 	}

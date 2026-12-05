@@ -33,42 +33,62 @@ type Banner struct {
 	Text        json.RawMessage
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+	TemplateID  *uuid.UUID
+}
+
+type BrandKit struct {
+	ID          uuid.UUID
+	WorkspaceID uuid.UUID
+	Name        string
+	CreatedAt   time.Time
+}
+
+type BrandKitVersion struct {
+	ID         uuid.UUID
+	BrandKitID uuid.UUID
+	Version    int32
+	Body       json.RawMessage
+	Note       string
+	AuthorID   *uuid.UUID
+	CreatedAt  time.Time
 }
 
 type Generation struct {
-	ID              uuid.UUID
-	WorkspaceID     uuid.UUID
-	JobID           uuid.UUID
-	ProductID       *uuid.UUID
-	Scene           string
-	Variant         int32
-	Quality         string
-	Provider        string
-	Model           string
-	Width           int32
-	Height          int32
-	Prompt          string
-	TemplateVersion int32
-	InputKeys       []string
-	InputHashes     []string
-	CacheKey        string
-	Status          string
-	Error           string
-	Attempts        int32
-	OutputKey       string
-	EstimateUsd     float64
-	CostUsd         float64
-	CostEstimated   bool
-	CreatedAt       time.Time
-	StartedAt       *time.Time
-	FinishedAt      *time.Time
-	RenderKey       string
-	RenderSha256    string
-	RenderFinish    string
-	RenderError     string
-	RenderedAt      *time.Time
-	BannerID        *uuid.UUID
-	Inputs          json.RawMessage
+	ID                uuid.UUID
+	WorkspaceID       uuid.UUID
+	JobID             uuid.UUID
+	ProductID         *uuid.UUID
+	Scene             string
+	Variant           int32
+	Quality           string
+	Provider          string
+	Model             string
+	Width             int32
+	Height            int32
+	Prompt            string
+	TemplateVersion   int32
+	InputKeys         []string
+	InputHashes       []string
+	CacheKey          string
+	Status            string
+	Error             string
+	Attempts          int32
+	OutputKey         string
+	EstimateUsd       float64
+	CostUsd           float64
+	CostEstimated     bool
+	CreatedAt         time.Time
+	StartedAt         *time.Time
+	FinishedAt        *time.Time
+	RenderKey         string
+	RenderSha256      string
+	RenderFinish      string
+	RenderError       string
+	RenderedAt        *time.Time
+	BannerID          *uuid.UUID
+	Inputs            json.RawMessage
+	TemplateID        uuid.UUID
+	PreviewTemplateID *uuid.UUID
 }
 
 type Job struct {
@@ -94,6 +114,7 @@ type Product struct {
 	Scenes      []string
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+	TemplateID  *uuid.UUID
 }
 
 type ProductSource struct {
@@ -127,6 +148,18 @@ type Session struct {
 	CreatedAt time.Time
 }
 
+type Template struct {
+	ID          uuid.UUID
+	WorkspaceID uuid.UUID
+	Name        string
+	Tags        []string
+	BrandKitID  *uuid.UUID
+	CoverKey    string
+	IsDefault   bool
+	Archived    bool
+	CreatedAt   time.Time
+}
+
 type TemplateVersion struct {
 	ID          uuid.UUID
 	WorkspaceID uuid.UUID
@@ -135,6 +168,7 @@ type TemplateVersion struct {
 	Note        string
 	AuthorID    *uuid.UUID
 	CreatedAt   time.Time
+	TemplateID  uuid.UUID
 }
 
 type Workspace struct {

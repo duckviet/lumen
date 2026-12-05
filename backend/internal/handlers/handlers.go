@@ -27,6 +27,7 @@ type API struct {
 	Wake           func()                       // nudges the generation worker
 	Render         func(context.Context, repository.Generation, []byte) error
 	Suggester      suggest.Suggester // nil without an OpenAI key
+	Stylist        suggest.Stylist   // nil without an OpenAI key
 }
 
 const (

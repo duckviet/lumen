@@ -21,6 +21,7 @@ export interface Generation {
   width: number;
   height: number;
   prompt: string;
+  templateId: string;
   templateVersion: number;
   costUsd: number;
   createdAt: string;

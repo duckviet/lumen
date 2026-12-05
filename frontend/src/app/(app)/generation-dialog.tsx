@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { useListProducts } from "@/shared/api/generated/api";
+import { useListProducts, useListTemplates } from "@/shared/api/generated/api";
 import type { Generation, GenerationInputs } from "@/shared/api/generated/model";
 import { Badge, Button } from "@/shared/ui/ui";
 import { TEXT_FIELDS } from "./banners/banner-form";
@@ -9,8 +9,8 @@ import { TYPES } from "./products/product-form";
 
 type Kind = "product" | "banner";
 
-const PRODUCT_FIELDS = [["name", "Tên sản phẩm"], ["subject", "Chủ thể (tiếng Anh)"], ["type", "Loại"], ["locks", "Fidelity locks"], ["accessories", "Phụ kiện"], ["scenes", "Scene"]] as const;
-const BANNER_FIELDS = [["title", "Tên banner"], ["layout", "Layout"], ["scene", "Ảnh thể hiện gì"], ["productIds", "Sản phẩm tham chiếu"]] as const;
+const PRODUCT_FIELDS = [["name", "Tên sản phẩm"], ["subject", "Chủ thể (tiếng Anh)"], ["type", "Loại"], ["locks", "Fidelity locks"], ["accessories", "Phụ kiện"], ["scenes", "Scene"], ["templateId", "Template"]] as const;
+const BANNER_FIELDS = [["title", "Tên banner"], ["layout", "Layout"], ["scene", "Ảnh thể hiện gì"], ["productIds", "Sản phẩm tham chiếu"], ["templateId", "Template"]] as const;
 
 const usd = (n: number) => `$${n.toFixed(n < 1 ? 3 : 2)}`;
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? "") === JSON.stringify(b ?? "");
@@ -25,11 +25,14 @@ export function GenerationDialog({ g, kind, current, onApply, onClose }: {
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const products = useListProducts({ query: { enabled: kind === "banner" } });
+  const templates = useListTemplates();
   useEffect(() => { ref.current?.showModal(); }, []);
+  const templateName = (id: unknown) => (id ? templates.data?.find((t) => t.id === id)?.name ?? "(template đã xoá)" : "Mặc định");
 
   const inputs = g.inputs;
   const productName = (id: string) => products.data?.find((p) => p.id === id)?.name ?? "(sản phẩm đã xoá)";
   const show = (key: string, v: unknown): ReactNode => {
+    if (key === "templateId") return templateName(v);
     if (empty(v)) return <span className="text-muted">(trống)</span>;
     if (key === "type") return TYPES.find(([t]) => t === v)?.[1] ?? String(v);
     if (key === "locks") return <ol className="list-decimal pl-5">{(v as string[]).map((l) => <li key={l}>{l}</li>)}</ol>;
@@ -65,7 +68,7 @@ export function GenerationDialog({ g, kind, current, onApply, onClose }: {
             <Meta label="Kích thước">{g.width}×{g.height}</Meta>
             <Meta label="Chi phí">{usd(g.costUsd)}</Meta>
             <Meta label="Tạo lúc">{when}</Meta>
-            <Meta label="Template">{g.templateVersion ? `v${g.templateVersion}` : "Mặc định"}</Meta>
+            <Meta label="Template">{templateName(g.templateId)} · {g.templateVersion ? `v${g.templateVersion}` : "chưa lưu"}</Meta>
           </dl>
           <div className="flex gap-4 text-sm">
             <a href={g.renderUrl || g.url} target="_blank" rel="noreferrer" className="text-muted hover:text-foreground">Mở ảnh trong tab mới</a>

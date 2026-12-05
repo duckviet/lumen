@@ -17,4 +17,9 @@ export interface BannerInput {
   /** @maxItems 4 */
   productIds?: string[];
   text?: BannerText;
+  /**
+   * null = the workspace default template
+   * @nullable
+   */
+  templateId?: string | null;
 }

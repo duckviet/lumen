@@ -7,6 +7,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"lumen/backend/internal/prompt"
 )
 
 func TestOpenAIRequestAndParse(t *testing.T) {
@@ -63,5 +65,23 @@ func TestCleanDropsUnknownScenesAndBlanks(t *testing.T) {
 	s := Suggestion{Subject: " crabs ", Locks: []string{"a", " "}, Scenes: []string{"topdown", "underwater"}}.Clean([]Scene{{Name: "topdown"}})
 	if s.Subject != "crabs" || len(s.Locks) != 1 || len(s.Scenes) != 1 || s.Warnings == nil {
 		t.Fatalf("%+v", s)
+	}
+}
+
+func TestStyleDraftClean(t *testing.T) {
+	d, err := (&Fake{}).Style(context.Background(), StyleRequest{Description: "Tết"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	keep := []prompt.Option{{Group: "mood", ID: "mine", Label: "Của tôi", Prompt: "Mine."}}
+	s, name, _ := d.Clean(keep)
+	if name != "Tết sum vầy" || s.Warmth != 2 || s.Background != "wood" || len(s.Colors) != 1 || s.Colors[0] != "lucky_red" {
+		t.Fatalf("clean: %+v", s)
+	}
+	if len(s.Custom) != 2 || !s.Custom[1].AI || s.Accessories[len(s.Accessories)-1] != s.Custom[1].ID {
+		t.Fatalf("new option must be added and selected: %+v / %v", s.Custom, s.Accessories)
+	}
+	if err := s.Validate(); err != nil {
+		t.Fatal(err)
 	}
 }

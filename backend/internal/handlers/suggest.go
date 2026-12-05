@@ -51,12 +51,11 @@ func (a *API) SuggestLocks(c *gin.Context) {
 		}
 		req.Photos = append(req.Photos, suggest.Photo{Scene: s.Scene, JPEG: small})
 	}
-	tpl, _, err := a.currentTemplate(ctx, p.WorkspaceID)
-	if err != nil {
-		internal(c, err)
+	tpl, ok := a.templateOf(c, p.TemplateID)
+	if !ok {
 		return
 	}
-	for _, s := range tpl.Scenes {
+	for _, s := range tpl.Body.Scenes {
 		req.Scenes = append(req.Scenes, suggest.Scene{Name: s.Name, Prompt: s.Prompt})
 	}
 	out, err := a.Suggester.Suggest(ctx, req)

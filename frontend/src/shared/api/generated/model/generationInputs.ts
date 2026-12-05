@@ -6,11 +6,17 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { BannerText } from "./bannerText";
+import type { Template } from "./template";
 
 /**
- * The product form (name..scenes) or banner form (title..text) when the image was queued; absent for older images
+ * The product form (name..scenes) or banner form (title..text) when the image was queued; for a template preview body/productId/productName; absent for older images
  */
 export interface GenerationInputs {
+  /** @nullable */
+  templateId?: string | null;
+  body?: Template;
+  productId?: string;
+  productName?: string;
   name?: string;
   subject?: string;
   type?: string;
