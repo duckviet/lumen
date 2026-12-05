@@ -79,7 +79,7 @@ function Editor({ t, canEdit }: { t: TemplateVersion; canEdit: boolean }) {
                 <option value="">Có sẵn (Trần Vàng)</option>
                 {kits.data?.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
               </Select>
-              <p className="text-xs text-muted">Màu, font, logo trên banner. <Link href="/brand" className="underline">Sửa brand kit</Link></p>
+              <p className="text-xs text-muted">Màu, font, logo trên banner. <Link href={kitId ? `/brand/${kitId}` : "/brand"} className="underline">{kitId ? "Sửa brand kit này" : "Brand kit"}</Link></p>
             </div>
           </fieldset>
 
