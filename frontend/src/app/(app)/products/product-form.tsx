@@ -1,9 +1,16 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import { useGetBrandKit, useGetDefaultBrandKit } from "@/shared/api/generated/api";
 import { TemplateSelect, useTemplateFor } from "../templates/use-template";
 import type { ProductInput } from "@/shared/api/generated/model";
 import { Alert, Button, Field, Select, TextArea, errorMessage } from "@/shared/ui/ui";
+
+/** "Ốc hương Phan Rang" -> "oc-huong-phan-rang", within the SKU pattern. */
+export const skuOf = (name: string) =>
+  name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 81);
 
 const lines = (s: string) => s.split("\n").map((l) => l.trim()).filter(Boolean);
 
@@ -28,6 +35,8 @@ export function ProductForm({ initial, isNew, pending, error, submitLabel, onSub
     accessories: initial.accessories ?? "",
     templateId: initial.templateId ?? "",
   });
+  // SKU follows the name until the user types into it.
+  const [skuEdited, setSkuEdited] = useState(!!initial.sku);
   const [scenes, setScenes] = useState<string[]>(initial.scenes ?? []);
   const template = useTemplateFor(f.templateId);
   const known = template.data?.body.scenes ?? [];
@@ -42,11 +51,12 @@ export function ProductForm({ initial, isNew, pending, error, submitLabel, onSub
   return (
     <form onSubmit={submit} className="@container grid gap-5">
       <div className="grid gap-5 @xl:grid-cols-2 @xl:items-start">
+        <Field label="Tên sản phẩm" required value={f.name} placeholder="Ví dụ: Cua thịt Cà Mau"
+          onChange={(e) => setF({ ...f, name: e.target.value, ...(isNew && !skuEdited && { sku: skuOf(e.target.value) }) })} />
         {isNew && (
-          <Field label="SKU" required pattern="[a-z0-9][a-z0-9\-]{1,80}" value={f.sku} onChange={set("sku")}
-            hint="Chữ thường không dấu, số và '-'. Không đổi được sau khi tạo." placeholder="Ví dụ: cua-thit-ca-mau" />
+          <Field label="SKU" required pattern="[a-z0-9][a-z0-9\-]{1,80}" value={f.sku} onChange={(e) => { setSkuEdited(e.target.value !== ""); set("sku")(e); }}
+            hint="Tự tạo từ tên, sửa được. Chữ thường không dấu, số và '-'. Không đổi được sau khi tạo." placeholder="cua-thit-ca-mau" />
         )}
-        <Field label="Tên sản phẩm" required value={f.name} onChange={set("name")} placeholder="Ví dụ: Cua thịt Cà Mau" />
         <Field label="Chủ thể (tiếng Anh)" value={f.subject} onChange={set("subject")} placeholder="Ví dụ: live mud crabs" hint="Cụm danh từ đưa vào prompt" />
         <Select label="Loại" value={f.type} onChange={set("type")}>
           <option value="">Chưa phân loại</option>
@@ -54,6 +64,7 @@ export function ProductForm({ initial, isNew, pending, error, submitLabel, onSub
           {f.type && !TYPES.some(([v]) => v === f.type) && <option value={f.type}>{f.type}</option>}
         </Select>
         <TemplateSelect value={f.templateId} onChange={(templateId) => setF({ ...f, templateId })} hint="Phong cách ảnh và danh sách scene lấy từ template này." />
+        <KitOf brandKitId={template.data?.brandKitId} templateId={template.data?.id} />
       </div>
       <TextArea label="Fidelity locks" rows={6} value={f.locks} onChange={set("locks")}
         hint="Mỗi dòng một ràng buộc AI phải giữ đúng như ảnh gốc: số con, màu vỏ, hoa văn, dây buộc, tư thế."
@@ -79,5 +90,26 @@ export function ProductForm({ initial, isNew, pending, error, submitLabel, onSub
       <Alert>{errorMessage(error)}</Alert>
       <Button type="submit" disabled={pending} className="justify-self-start">{pending ? "Đang lưu…" : submitLabel}</Button>
     </form>
+  );
+}
+
+/** Design tokens (colors, fonts, logo) come from the template's brand kit; picked by choosing the template. */
+function KitOf({ brandKitId, templateId }: { brandKitId?: string | null; templateId?: string }) {
+  const own = useGetBrandKit(brandKitId ?? "", { query: { enabled: !!brandKitId } });
+  const builtin = useGetDefaultBrandKit({ query: { enabled: !brandKitId } });
+  const kit = brandKitId ? own.data : builtin.data;
+  return (
+    <div className="grid gap-1.5">
+      <span className="text-sm font-medium">Brand kit</span>
+      <div className="flex h-10 items-center gap-3 rounded-lg border border-line bg-surface px-3 text-sm">
+        <span className="flex -space-x-1" aria-hidden>
+          {kit && Object.values(kit.body.colors).map((c, i) => <span key={i} className="size-5 rounded-full border-2 border-surface" style={{ background: c }} />)}
+        </span>
+        {kit ? (brandKitId ? <Link href={`/brand/${brandKitId}`} className="truncate hover:underline">{kit.name}</Link> : <span className="truncate">{kit.name}</span>) : <span className="text-muted">…</span>}
+      </div>
+      <p className="text-xs text-muted">
+        Màu, font, logo theo template. {templateId && <Link href={`/templates/${templateId}`} className="underline">Đổi brand kit ở template</Link>}
+      </p>
+    </div>
   );
 }

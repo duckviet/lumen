@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { FishIcon, FlagBannerIcon, GearSixIcon, ListIcon, PaletteIcon, SealCheckIcon, SignOutIcon, SquaresFourIcon, SwatchesIcon, UsersThreeIcon, XIcon } from "@phosphor-icons/react";
+import { CaretDoubleLeftIcon, CaretDoubleRightIcon, FishIcon, FlagBannerIcon, GearSixIcon, ListIcon, PaletteIcon, SealCheckIcon, SignOutIcon, SquaresFourIcon, SwatchesIcon, UsersThreeIcon, XIcon } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import { ApiError } from "@/shared/api/api-client";
 import { useGetMe, useGetUsage, useListReviewItems, useLogout } from "@/shared/api/generated/api";
@@ -28,6 +28,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const me = useGetMe({ query: { retry: false } });
   const unauthenticated = me.error instanceof ApiError && me.error.status === 401;
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => setCollapsed(localStorage.getItem("rail") === "collapsed"), []);
+  const toggle = () => { localStorage.setItem("rail", collapsed ? "open" : "collapsed"); setCollapsed(!collapsed); };
 
   useEffect(() => {
     if (unauthenticated) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
@@ -45,8 +48,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     return <p role="alert" className="mx-auto mt-24 max-w-5xl px-4">Không kết nối được máy chủ: {me.error.message}</p>;
   }
   return (
-    <div className="min-h-dvh lg:pl-[264px]">
-      <Rail account={me.data} pathname={pathname} />
+    <div className={`min-h-dvh transition-[padding] ${collapsed ? "lg:pl-[72px]" : "lg:pl-[264px]"}`}>
+      <Rail account={me.data} pathname={pathname} collapsed={collapsed} onToggle={toggle} />
       <main key={pathname} className="mx-auto w-full max-w-6xl animate-rise px-4 py-8 sm:px-6 lg:px-10 lg:py-10">{children}</main>
     </div>
   );
@@ -143,7 +146,7 @@ function BoardStrip() {
   );
 }
 
-function Rail({ account, pathname }: { account: Account; pathname: string }) {
+function Rail({ account, pathname, collapsed, onToggle }: { account: Account; pathname: string; collapsed: boolean; onToggle: () => void }) {
   const router = useRouter();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -151,20 +154,22 @@ function Rail({ account, pathname }: { account: Account; pathname: string }) {
   const logout = useLogout({ mutation: { onSettled: () => { qc.clear(); router.replace("/login"); } } });
   useEffect(() => setOpen(false), [pathname]);
 
-  const nav = (
+  const navOf = (slim: boolean) => (
     <nav aria-label="Chính" className="grid gap-0.5">
       {NAV.filter((n) => !n.admin || account.role === "admin").map((n) => {
         const active = n.href === "/" ? pathname === "/" : pathname.startsWith(n.href);
         return (
-          <Link key={n.href} href={n.href} aria-current={active ? "page" : undefined}
-            className={`flex h-10 items-center gap-3 rounded-md px-3 [@media(max-height:760px)]:h-8 text-[0.94rem] transition ${active ? "bg-chalk/[0.1] font-semibold text-chalk" : "text-chalk-muted hover:bg-chalk/[0.05] hover:text-chalk"}`}>
+          <Link key={n.href} href={n.href} aria-current={active ? "page" : undefined} title={slim ? n.label : undefined}
+            className={`flex h-10 items-center gap-3 rounded-md ${slim ? "justify-center" : "px-3"} [@media(max-height:760px)]:h-8 text-[0.94rem] transition ${active ? "bg-chalk/[0.1] font-semibold text-chalk" : "text-chalk-muted hover:bg-chalk/[0.05] hover:text-chalk"}`}>
             <n.icon size={19} weight={active ? "fill" : "regular"} className={active ? "text-accent" : ""} />
-            {n.label}
+            {slim ? <span className="sr-only">{n.label}</span> : n.label}
           </Link>
         );
       })}
     </nav>
   );
+
+  const nav = navOf(false);
 
   // The open shop, lettered like the stall's sign.
   const workspace = (
@@ -193,12 +198,25 @@ function Rail({ account, pathname }: { account: Account; pathname: string }) {
 
   return (
     <>
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-[264px] flex-col gap-5 overflow-y-auto bg-board px-4 py-5 lg:flex [@media(max-height:760px)]:gap-3 [@media(max-height:760px)]:py-3">
-        <Link href="/" className="px-1"><Wordmark /></Link>
-        {workspace}
-        {nav}
-        <Board />
-        {user}
+      <aside className={`fixed inset-y-0 left-0 z-20 hidden flex-col gap-5 overflow-y-auto bg-board py-5 transition-[width] lg:flex [@media(max-height:760px)]:gap-3 [@media(max-height:760px)]:py-3 ${collapsed ? "w-[72px] px-3" : "w-[264px] px-4"}`}>
+        <div className={`flex items-center ${collapsed ? "justify-center" : "justify-between px-1"}`}>
+          {!collapsed && <Link href="/"><Wordmark /></Link>}
+          <button type="button" onClick={onToggle} aria-expanded={!collapsed} aria-label={collapsed ? "Mở rộng thanh bên" : "Thu gọn thanh bên"} title={collapsed ? "Mở rộng" : "Thu gọn"}
+            className="grid size-9 place-items-center rounded-md text-chalk-muted transition hover:bg-chalk/[0.08] hover:text-chalk">
+            {collapsed ? <CaretDoubleRightIcon size={18} /> : <CaretDoubleLeftIcon size={18} />}
+          </button>
+        </div>
+        {!collapsed && workspace}
+        {navOf(collapsed)}
+        {!collapsed && <Board />}
+        {collapsed ? (
+          <Link href="/profile" title={account.displayName} className="mt-auto grid place-items-center border-t border-chalk/10 pt-4">
+            <span className="grid size-9 place-items-center rounded-full bg-accent font-display text-lg font-bold text-accent-ink">
+              {account.displayName.trim().split(/\s+/).at(-1)?.charAt(0).toUpperCase()}
+            </span>
+            <span className="sr-only">{account.displayName}</span>
+          </Link>
+        ) : user}
       </aside>
 
       <div className="sticky top-0 z-20 bg-board px-4 lg:hidden">
