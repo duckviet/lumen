@@ -1,19 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { CopySimpleIcon, PlusIcon, SparkleIcon, SwatchesIcon } from "@phosphor-icons/react";
 import {
   getListTemplatesQueryKey, useCreateTemplate, useGetMe, useListTemplates, useSetDefaultTemplate, useUpdateTemplateMeta,
 } from "@/shared/api/generated/api";
-import type { TemplateSummary } from "@/shared/api/generated/model";
+import type { TemplateKind, TemplateSummary } from "@/shared/api/generated/model";
 import { Alert, Badge, Button, PageHeader, errorMessage } from "@/shared/ui/ui";
+import { posterPreset } from "./poster-preset";
 
 export default function TemplatesPage() {
   const qc = useQueryClient();
   const router = useRouter();
+  const kind: TemplateKind = useSearchParams().get("kind") === "banner" ? "banner" : "product";
   const list = useListTemplates();
   const me = useGetMe();
   const canEdit = me.data?.role === "admin";
@@ -24,7 +26,7 @@ export default function TemplatesPage() {
   const setDefault = useSetDefaultTemplate({ mutation: { onSuccess: refresh } });
   const meta = useUpdateTemplateMeta({ mutation: { onSuccess: refresh } });
 
-  const all = list.data ?? [];
+  const all = (list.data ?? []).filter((t) => t.kind === kind);
   const tags = [...new Set(all.flatMap((t) => t.tags))].sort();
   const shown = all.filter((t) => t.archived === archived && (!tag || t.tags.includes(tag)));
   const error = create.error ?? setDefault.error ?? meta.error;
@@ -32,18 +34,32 @@ export default function TemplatesPage() {
   return (
     <div className="grid gap-8">
       <PageHeader title="Template"
-        description="Mỗi template là một phong cách ảnh: nền, ánh sáng, góc chụp, bố cục banner. Sản phẩm và banner chọn template riêng, không chọn thì dùng template mặc định."
+        description="Template ảnh sản phẩm quyết định nền, ánh sáng và góc chụp. Template banner quyết định phong cách và bố cục banner. Mỗi loại có một template mặc định, dùng khi sản phẩm hoặc banner không chọn template riêng."
         actions={canEdit && (
           <div className="flex flex-wrap gap-2">
             <Link href="/brand" className="inline-flex h-10 items-center gap-2 rounded-lg border border-line px-4 text-sm font-medium hover:bg-surface">
               <SwatchesIcon size={16} />Brand kit
             </Link>
-            <Button disabled={create.isPending} onClick={() => create.mutate({ data: { name: "Template mới" } })}>
-              <PlusIcon size={16} weight="bold" />Tạo template
+            {kind === "banner" && <Button variant="secondary" disabled={create.isPending}
+              onClick={() => create.mutate({ data: { name: "Poster nghệ thuật", kind, tags: ["poster"], body: posterPreset, note: "Tạo từ mẫu poster" } })}>
+              <SparkleIcon size={16} />Mẫu poster
+            </Button>}
+            <Button disabled={create.isPending} onClick={() => create.mutate({ data: { name: kind === "banner" ? "Template banner mới" : "Template ảnh mới", kind } })}>
+              <PlusIcon size={16} weight="bold" />{kind === "banner" ? "Tạo template banner" : "Tạo template ảnh"}
             </Button>
           </div>
         )} />
       <Alert>{errorMessage(list.error ?? error)}</Alert>
+
+      <div role="tablist" aria-label="Loại template" className="flex gap-1 border-b border-line">
+        {(["product", "banner"] as const).map((k) => (
+          <button key={k} role="tab" type="button" aria-selected={kind === k}
+            onClick={() => { setTag(""); router.replace(k === "banner" ? "/templates?kind=banner" : "/templates"); }}
+            className={`-mb-px border-b-2 px-4 py-2.5 text-sm font-medium ${kind === k ? "border-accent text-foreground" : "border-transparent text-muted hover:text-foreground"}`}>
+            {k === "banner" ? "Banner" : "Ảnh sản phẩm"}
+          </button>
+        ))}
+      </div>
 
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Lọc">
         {["", ...tags].map((t) => (
@@ -67,10 +83,10 @@ export default function TemplatesPage() {
       <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {shown.map((t) => (
           <TemplateCard key={t.id} t={t} canEdit={canEdit} busy={create.isPending || setDefault.isPending || meta.isPending}
-            onDuplicate={() => create.mutate({ data: { name: `${t.name} (bản sao)`, tags: t.tags, brandKitId: t.brandKitId, fromId: t.id } })}
+            onDuplicate={() => create.mutate({ data: { name: `${t.name} (bản sao)`, kind: t.kind, tags: t.tags, brandKitId: t.brandKitId, fromId: t.id } })}
             onDefault={() => setDefault.mutate({ id: t.id })}
             onArchive={() => {
-              if (t.archived || confirm(`Lưu trữ "${t.name}"? ${t.products + t.banners > 0 ? `${t.products} sản phẩm và ${t.banners} banner vẫn dùng nó cho tới khi đổi template.` : ""}`))
+              if (t.archived || confirm(`Lưu trữ "${t.name}"? ${t.products + t.banners > 0 ? `${t.kind === "banner" ? `${t.banners} banner` : `${t.products} sản phẩm`} vẫn dùng nó cho tới khi đổi template.` : ""}`))
                 meta.mutate({ id: t.id, data: { name: t.name, tags: t.tags, brandKitId: t.brandKitId, archived: !t.archived } });
             }} />
         ))}
@@ -82,7 +98,7 @@ export default function TemplatesPage() {
 function TemplateCard({ t, canEdit, busy, onDuplicate, onDefault, onArchive }: {
   t: TemplateSummary; canEdit: boolean; busy: boolean; onDuplicate: () => void; onDefault: () => void; onArchive: () => void;
 }) {
-  const used = [t.products && `${t.products} sản phẩm`, t.banners && `${t.banners} banner`].filter(Boolean).join(", ");
+  const used = t.kind === "banner" ? (t.banners ? `${t.banners} banner` : "") : (t.products ? `${t.products} sản phẩm` : "");
   return (
     <li className="group grid content-start overflow-hidden rounded-xl border border-line bg-surface shadow-card">
       <Link href={`/templates/${t.id}`} className="relative block aspect-[4/3] overflow-hidden bg-[#0e243d]">
@@ -99,7 +115,7 @@ function TemplateCard({ t, canEdit, busy, onDuplicate, onDefault, onArchive }: {
           {t.isDefault && <Badge tone="accent">Mặc định</Badge>}
         </div>
         <p className="text-sm text-muted">
-          {t.version ? `Version ${t.version}` : "Chưa lưu version"}{used ? `. Đang dùng cho ${used}.` : t.isDefault ? ". Dùng cho mọi sản phẩm không chọn template." : "."}
+          {t.version ? `Version ${t.version}` : "Chưa lưu version"}{used ? `. Đang dùng cho ${used}.` : t.isDefault ? `. Dùng cho mọi ${t.kind === "banner" ? "banner" : "sản phẩm"} không chọn template.` : "."}
         </p>
         {t.tags.length > 0 && <div className="flex flex-wrap gap-1.5">{t.tags.map((x) => <Badge key={x}>{x}</Badge>)}</div>}
         {canEdit && (

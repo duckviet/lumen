@@ -46,7 +46,7 @@ function AccountRow({ account, self }: { account: Account; self: boolean }) {
         </div>
         <form className="flex items-end gap-2" onSubmit={(e: FormEvent) => { e.preventDefault(); patch({ password }); setPassword(""); }}>
           <div className="w-48">
-            <Field label="Đặt mật khẩu mới" type="password" autoComplete="new-password" minLength={12} required value={password} onChange={(e) => setPassword(e.target.value)} />
+            <Field label="Đặt mật khẩu mới" type="password" autoComplete="new-password" minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)} />
           </div>
           <Button type="submit" variant="secondary" disabled={update.isPending}>Đặt</Button>
         </form>
@@ -78,7 +78,7 @@ function CreateAccount() {
           <option value="editor">Editor</option>
           <option value="admin">Admin</option>
         </Select>
-        <Field label="Mật khẩu ban đầu" type="password" autoComplete="new-password" minLength={12} required hint="Ít nhất 12 ký tự, gửi riêng cho người dùng" value={form.password} onChange={set("password")} />
+        <Field label="Mật khẩu ban đầu" type="password" autoComplete="new-password" minLength={8} required hint="Ít nhất 8 ký tự, gửi riêng cho người dùng" value={form.password} onChange={set("password")} />
         <div className="md:col-span-2 grid gap-3">
           <Alert>{errorMessage(create.error)}</Alert>
           <Button type="submit" disabled={create.isPending} className="justify-self-start">Tạo tài khoản</Button>

@@ -1,19 +1,20 @@
 import { useGetTemplateById, useListTemplates } from "@/shared/api/generated/api";
+import type { TemplateKind } from "@/shared/api/generated/model";
 import { Select } from "@/shared/ui/ui";
 
-/** The template a product or banner uses: its own, else the workspace default. */
-export function useTemplateFor(id?: string | null) {
+/** The template a product or banner uses: its own, else the workspace default of that kind. */
+export function useTemplateFor(kind: TemplateKind, id?: string | null) {
   const list = useListTemplates();
-  const tid = id || list.data?.find((t) => t.isDefault)?.id || "";
+  const tid = id || list.data?.find((t) => t.isDefault && t.kind === kind)?.id || "";
   const template = useGetTemplateById(tid, { query: { enabled: !!tid } });
   return { ...template, isPending: list.isPending || template.isPending, templates: list.data ?? [] };
 }
 
-/** Picks a product's or banner's template; "" means the workspace default. */
-export function TemplateSelect({ value, onChange, hint }: { value: string; onChange: (id: string) => void; hint?: string }) {
+/** Picks a product's or banner's template of its kind; "" means the default of that kind. */
+export function TemplateSelect({ kind, value, onChange, hint }: { kind: TemplateKind; value: string; onChange: (id: string) => void; hint?: string }) {
   const list = useListTemplates();
-  const def = list.data?.find((t) => t.isDefault);
-  const usable = list.data?.filter((t) => !t.archived && !t.isDefault) ?? [];
+  const def = list.data?.find((t) => t.isDefault && t.kind === kind);
+  const usable = list.data?.filter((t) => t.kind === kind && !t.archived && !t.isDefault) ?? [];
   const current = list.data?.find((t) => t.id === value);
   return (
     <div className="grid gap-1.5">

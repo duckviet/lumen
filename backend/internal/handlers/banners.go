@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"lumen/backend/internal/imagegen"
 	"lumen/backend/internal/overlay"
 	"lumen/backend/internal/prompt"
 	repository "lumen/backend/internal/repository/generated"
@@ -70,11 +71,11 @@ func (a *API) cleanBanner(c *gin.Context, in *bannerInput) (cleanedBanner, bool)
 		return out, false
 	}
 	ctx, ws := c.Request.Context(), current(c).WorkspaceID
-	tid, ok := a.parseTemplateID(c, in.TemplateID)
+	tid, ok := a.parseTemplateID(c, imagegen.KindBanner, in.TemplateID)
 	if !ok {
 		return out, false
 	}
-	tpl, ok := a.templateOf(c, tid)
+	tpl, ok := a.templateOf(c, imagegen.KindBanner, tid)
 	if !ok {
 		return out, false
 	}
@@ -223,7 +224,7 @@ func (a *API) resolveBanner(c *gin.Context, _ generateInput) (owner, bool) {
 	if !ok {
 		return owner{}, false
 	}
-	r, ok := a.templateOf(c, b.TemplateID)
+	r, ok := a.templateOf(c, imagegen.KindBanner, b.TemplateID)
 	if !ok {
 		return owner{}, false
 	}

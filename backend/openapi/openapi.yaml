@@ -839,7 +839,7 @@ components:
       required: [currentPassword, newPassword]
       properties:
         currentPassword: { type: string }
-        newPassword: { type: string, minLength: 12 }
+        newPassword: { type: string, minLength: 8 }
     CreateAccountRequest:
       type: object
       required: [email, displayName, role, password]
@@ -847,14 +847,14 @@ components:
         email: { type: string }
         displayName: { type: string }
         role: { $ref: "#/components/schemas/Role" }
-        password: { type: string, minLength: 12 }
+        password: { type: string, minLength: 8 }
     UpdateAccountRequest:
       type: object
       properties:
         displayName: { type: string }
         role: { $ref: "#/components/schemas/Role" }
         disabled: { type: boolean }
-        password: { type: string, minLength: 12 }
+        password: { type: string, minLength: 8 }
     Status:
       type: object
       required: [status]
@@ -997,11 +997,12 @@ components:
             cover: { type: array, items: { type: string } }
     TemplateVersion:
       type: object
-      required: [id, name, tags, brandKitId, isDefault, archived, coverUrl, version, body, note]
+      required: [id, name, kind, tags, brandKitId, isDefault, archived, coverUrl, version, body, note]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
         tags: { type: array, items: { type: string } }
+        kind: { $ref: "#/components/schemas/TemplateKind" }
         brandKitId: { type: [string, "null"], format: uuid, description: "null = the built-in kit" }
         isDefault: { type: boolean }
         archived: { type: boolean }
@@ -1010,9 +1011,13 @@ components:
         body: { $ref: "#/components/schemas/Template" }
         note: { type: string }
         createdAt: { type: string, format: date-time }
+    TemplateKind:
+      type: string
+      enum: [product, banner]
+      description: "product: scenes for product photos; banner: layouts. Each kind has its own default."
     TemplateSummary:
       type: object
-      required: [id, name, tags, brandKitId, isDefault, archived, coverUrl, version, products, banners, createdAt]
+      required: [id, name, kind, tags, brandKitId, isDefault, archived, coverUrl, version, products, banners, createdAt]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
@@ -1022,6 +1027,7 @@ components:
         archived: { type: boolean }
         coverUrl: { type: string }
         version: { type: integer }
+        kind: { $ref: "#/components/schemas/TemplateKind" }
         products: { type: integer, description: Products using it }
         banners: { type: integer, description: Banners using it }
         createdAt: { type: string, format: date-time }
@@ -1038,7 +1044,8 @@ components:
         - $ref: "#/components/schemas/TemplateMetaInput"
         - type: object
           properties:
-            fromId: { type: string, format: uuid }
+            kind: { $ref: "#/components/schemas/TemplateKind" }
+            fromId: { type: string, format: uuid, description: "The copy keeps the source's kind" }
             body: { $ref: "#/components/schemas/Template" }
             note: { type: string }
     PromptPreviewRequest:

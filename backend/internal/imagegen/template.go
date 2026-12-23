@@ -25,24 +25,30 @@ type Resolved struct {
 	Kit     prompt.BrandKit
 }
 
-// DefaultTemplateID is the workspace's default template, created on first use.
-func DefaultTemplateID(ctx context.Context, q *repository.Queries, ws uuid.UUID) (uuid.UUID, error) {
-	t, err := q.DefaultTemplate(ctx, ws)
+// Template kinds: product photos (scenes) or banners (layouts). Each kind has its own default.
+const (
+	KindProduct = "product"
+	KindBanner  = "banner"
+)
+
+// DefaultTemplateID is the workspace's default template of kind, created on first use.
+func DefaultTemplateID(ctx context.Context, q *repository.Queries, ws uuid.UUID, kind string) (uuid.UUID, error) {
+	t, err := q.DefaultTemplate(ctx, repository.DefaultTemplateParams{WorkspaceID: ws, Kind: kind})
 	if errors.Is(err, pgx.ErrNoRows) {
-		if err = q.EnsureDefaultTemplate(ctx, ws); err != nil {
+		if err = q.EnsureDefaultTemplate(ctx, repository.EnsureDefaultTemplateParams{WorkspaceID: ws, Kind: kind}); err != nil {
 			return uuid.Nil, err
 		}
-		t, err = q.DefaultTemplate(ctx, ws)
+		t, err = q.DefaultTemplate(ctx, repository.DefaultTemplateParams{WorkspaceID: ws, Kind: kind})
 	}
 	return t.ID, err
 }
 
-// TemplateIDOf is a product's or banner's own template, else the workspace default.
-func TemplateIDOf(ctx context.Context, q *repository.Queries, ws uuid.UUID, own *uuid.UUID) (uuid.UUID, error) {
+// TemplateIDOf is a product's or banner's own template, else the workspace default of that kind.
+func TemplateIDOf(ctx context.Context, q *repository.Queries, ws uuid.UUID, kind string, own *uuid.UUID) (uuid.UUID, error) {
 	if own != nil {
 		return *own, nil
 	}
-	return DefaultTemplateID(ctx, q, ws)
+	return DefaultTemplateID(ctx, q, ws, kind)
 }
 
 // LoadKit returns a kit's current version; no kit or a kit never saved is the built-in one.

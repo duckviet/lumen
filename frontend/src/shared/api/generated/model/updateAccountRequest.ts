@@ -11,6 +11,6 @@ export interface UpdateAccountRequest {
   displayName?: string;
   role?: Role;
   disabled?: boolean;
-  /** @minLength 12 */
+  /** @minLength 8 */
   password?: string;
 }

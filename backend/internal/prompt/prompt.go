@@ -159,7 +159,7 @@ func (t Template) BannerPrompt(layout, scene string, refs []Product) (string, er
 		for i, p := range refs {
 			locks[i] = lockLine(p)
 		}
-		parts = append(parts, "Use the seafood from the reference photos. "+strings.Join(locks, " "))
+		parts = append(parts, "Use the subject from the reference photos. "+strings.Join(locks, " "))
 	}
 	parts = append(parts, t.People, t.NoText, "Avoid: "+t.Negative+".")
 	return joinNonEmpty(parts), nil

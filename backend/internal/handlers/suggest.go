@@ -7,6 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"lumen/backend/internal/imagegen"
 	"lumen/backend/internal/media"
 	"lumen/backend/internal/suggest"
 )
@@ -51,7 +52,7 @@ func (a *API) SuggestLocks(c *gin.Context) {
 		}
 		req.Photos = append(req.Photos, suggest.Photo{Scene: s.Scene, JPEG: small})
 	}
-	tpl, ok := a.templateOf(c, p.TemplateID)
+	tpl, ok := a.templateOf(c, imagegen.KindProduct, p.TemplateID)
 	if !ok {
 		return
 	}

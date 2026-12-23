@@ -9,6 +9,8 @@ import (
 func TestValidatePassword(t *testing.T) {
 	for pw, ok := range map[string]bool{
 		"short":                  false,
+		"7-chars":                false, // one below the minimum of 8
+		"8-chars!":               true,
 		"mười hai ký tự":         true, // runes, not bytes
 		"a@b.vn":                 false,
 		string(make([]byte, 73)): false,

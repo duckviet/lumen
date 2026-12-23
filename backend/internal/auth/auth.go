@@ -17,14 +17,14 @@ import (
 )
 
 const (
-	MinPasswordRunes = 12
+	MinPasswordRunes = 8
 	MaxPasswordBytes = 72 // bcrypt input limit
 	SessionLifetime  = 7 * 24 * time.Hour
 	tokenBytes       = 32
 )
 
 var (
-	ErrPasswordPolicy = errors.New("Mật khẩu cần ít nhất 12 ký tự, tối đa 72 byte và khác email")
+	ErrPasswordPolicy = errors.New("Mật khẩu cần ít nhất 8 ký tự, tối đa 72 byte và khác email")
 	ErrInvalidToken   = errors.New("invalid session token")
 )
 

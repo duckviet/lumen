@@ -16,6 +16,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 
 	"lumen/backend/internal/database"
+	"lumen/backend/internal/imagegen"
 	"lumen/backend/internal/legacy"
 	"lumen/backend/internal/media"
 	repository "lumen/backend/internal/repository/generated"
@@ -93,7 +94,7 @@ func TestLegacyImport(t *testing.T) {
 	if err != nil || !strings.Contains(strings.Join(rep.Lines, "\n"), "tom: đã có, bỏ qua") || !strings.Contains(rep.Lines[0], "bỏ qua") {
 		t.Fatalf("rerun: %v %v", err, rep.Lines)
 	}
-	def, _ := q.DefaultTemplate(ctx, ws.ID)
+	def, _ := q.DefaultTemplate(ctx, repository.DefaultTemplateParams{WorkspaceID: ws.ID, Kind: imagegen.KindBanner})
 	versions, _ := q.ListTemplateVersions(ctx, def.ID)
 	if len(versions) != 1 {
 		t.Fatalf("template versions = %d, want 1", len(versions))

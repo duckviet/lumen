@@ -180,7 +180,7 @@ func (a *API) resolveProduct(c *gin.Context, in generateInput) (owner, bool) {
 	if !ok {
 		return owner{}, false
 	}
-	tpl, ok := a.templateOf(c, p.TemplateID)
+	tpl, ok := a.templateOf(c, imagegen.KindProduct, p.TemplateID)
 	if !ok {
 		return owner{}, false
 	}

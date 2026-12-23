@@ -1,10 +1,10 @@
 -- name: EnsureDefaultTemplate :exec
 -- Workspaces created after the template migration get their default template on first use.
-INSERT INTO templates (workspace_id, name, is_default) VALUES ($1, 'Mặc định', true)
-ON CONFLICT (workspace_id) WHERE is_default DO NOTHING;
+INSERT INTO templates (workspace_id, name, is_default, kind) VALUES ($1, 'Mặc định', true, $2)
+ON CONFLICT (workspace_id, kind) WHERE is_default DO NOTHING;
 
 -- name: DefaultTemplate :one
-SELECT * FROM templates WHERE workspace_id = $1 AND is_default;
+SELECT * FROM templates WHERE workspace_id = $1 AND kind = $2 AND is_default;
 
 -- name: GetTemplate :one
 SELECT * FROM templates WHERE id = $1 AND workspace_id = $2;
@@ -14,15 +14,15 @@ SELECT * FROM templates WHERE id = $1 AND workspace_id = $2;
 SELECT t.*,
        coalesce((SELECT max(version) FROM template_versions v WHERE v.template_id = t.id), 0)::int AS version,
        (SELECT count(*) FROM products p WHERE p.workspace_id = t.workspace_id
-          AND (p.template_id = t.id OR (p.template_id IS NULL AND t.is_default)))::int AS products,
+          AND (p.template_id = t.id OR (p.template_id IS NULL AND t.is_default AND t.kind = 'product')))::int AS products,
        (SELECT count(*) FROM banners b WHERE b.workspace_id = t.workspace_id
-          AND (b.template_id = t.id OR (b.template_id IS NULL AND t.is_default)))::int AS banners
+          AND (b.template_id = t.id OR (b.template_id IS NULL AND t.is_default AND t.kind = 'banner')))::int AS banners
 FROM templates t
 WHERE t.workspace_id = $1
-ORDER BY t.archived, t.is_default DESC, t.name;
+ORDER BY t.kind DESC, t.archived, t.is_default DESC, t.name;
 
 -- name: CreateTemplate :one
-INSERT INTO templates (workspace_id, name, tags, brand_kit_id) VALUES ($1, $2, $3, $4) RETURNING *;
+INSERT INTO templates (workspace_id, name, tags, brand_kit_id, kind) VALUES ($1, $2, $3, $4, $5) RETURNING *;
 
 -- name: UpdateTemplateMeta :one
 UPDATE templates SET name = $3, tags = $4, brand_kit_id = $5, archived = $6
@@ -32,7 +32,7 @@ WHERE id = $1 AND workspace_id = $2 RETURNING *;
 UPDATE templates SET cover_key = $3 WHERE id = $1 AND workspace_id = $2;
 
 -- name: ClearDefaultTemplate :exec
-UPDATE templates SET is_default = false WHERE workspace_id = $1 AND is_default;
+UPDATE templates SET is_default = false WHERE workspace_id = $1 AND kind = $2 AND is_default;
 
 -- name: MarkDefaultTemplate :execrows
 UPDATE templates SET is_default = true WHERE id = $1 AND workspace_id = $2 AND NOT archived;

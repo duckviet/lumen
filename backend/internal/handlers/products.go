@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"lumen/backend/internal/imagegen"
 	"lumen/backend/internal/media"
 	repository "lumen/backend/internal/repository/generated"
 )
@@ -125,11 +126,11 @@ func (in *productInput) clean() string {
 
 // productTemplate checks the chosen template and that it has every scene; it answers 400 itself.
 func (a *API) productTemplate(c *gin.Context, in productInput) (*uuid.UUID, bool) {
-	id, ok := a.parseTemplateID(c, in.TemplateID)
+	id, ok := a.parseTemplateID(c, imagegen.KindProduct, in.TemplateID)
 	if !ok {
 		return nil, false
 	}
-	tpl, ok := a.templateOf(c, id)
+	tpl, ok := a.templateOf(c, imagegen.KindProduct, id)
 	if !ok {
 		return nil, false
 	}

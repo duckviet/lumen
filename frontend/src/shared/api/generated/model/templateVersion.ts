@@ -6,11 +6,13 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { Template } from "./template";
+import type { TemplateKind } from "./templateKind";
 
 export interface TemplateVersion {
   id: string;
   name: string;
   tags: string[];
+  kind: TemplateKind;
   /**
    * null = the built-in kit
    * @nullable

@@ -33,7 +33,7 @@ export default function BannersPage() {
 
 /** Miniature of the layout in the workspace's banner colours, copy placed in the text zone in the banner's own type. */
 function BannerCard({ banner: b }: { banner: Banner }) {
-  const l = useTemplateFor(b.templateId).data?.body.layouts.find((x) => x.name === b.layout);
+  const l = useTemplateFor("banner", b.templateId).data?.body.layouts.find((x) => x.name === b.layout);
   const z = l?.overlay ? l.textZone : undefined;
   const ratio = l ? l.width / l.height : 16 / 9;
   // Every card shares a 16:9 frame; the preview keeps the layout's real ratio inside it.

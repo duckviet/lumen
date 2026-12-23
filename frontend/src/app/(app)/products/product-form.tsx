@@ -38,7 +38,7 @@ export function ProductForm({ initial, isNew, pending, error, submitLabel, onSub
   // SKU follows the name until the user types into it.
   const [skuEdited, setSkuEdited] = useState(!!initial.sku);
   const [scenes, setScenes] = useState<string[]>(initial.scenes ?? []);
-  const template = useTemplateFor(f.templateId);
+  const template = useTemplateFor("product", f.templateId);
   const known = template.data?.body.scenes ?? [];
   const toggle = (name: string) => setScenes(scenes.includes(name) ? scenes.filter((s) => s !== name) : [...scenes, name]);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
@@ -63,7 +63,7 @@ export function ProductForm({ initial, isNew, pending, error, submitLabel, onSub
           {TYPES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
           {f.type && !TYPES.some(([v]) => v === f.type) && <option value={f.type}>{f.type}</option>}
         </Select>
-        <TemplateSelect value={f.templateId} onChange={(templateId) => setF({ ...f, templateId })} hint="Phong cách ảnh và danh sách scene lấy từ template này." />
+        <TemplateSelect kind="product" value={f.templateId} onChange={(templateId) => setF({ ...f, templateId })} hint="Phong cách ảnh và danh sách scene lấy từ template này." />
         <KitOf brandKitId={template.data?.brandKitId} templateId={template.data?.id} />
       </div>
       <TextArea label="Fidelity locks" rows={6} value={f.locks} onChange={set("locks")}

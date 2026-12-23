@@ -24,7 +24,7 @@ export default function BannerPage() {
 function Editor({ banner: b }: { banner: Banner }) {
   const qc = useQueryClient();
   const router = useRouter();
-  const template = useTemplateFor(b.templateId);
+  const template = useTemplateFor("banner", b.templateId);
   const layout = template.data?.body.layouts.find((l) => l.name === b.layout);
   const update = useUpdateBanner({
     mutation: {

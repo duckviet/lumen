@@ -84,11 +84,16 @@ func (q *Queries) AppendTemplateVersion(ctx context.Context, arg AppendTemplateV
 }
 
 const clearDefaultTemplate = `-- name: ClearDefaultTemplate :exec
-UPDATE templates SET is_default = false WHERE workspace_id = $1 AND is_default
+UPDATE templates SET is_default = false WHERE workspace_id = $1 AND kind = $2 AND is_default
 `
 
-func (q *Queries) ClearDefaultTemplate(ctx context.Context, workspaceID uuid.UUID) error {
-	_, err := q.db.Exec(ctx, clearDefaultTemplate, workspaceID)
+type ClearDefaultTemplateParams struct {
+	WorkspaceID uuid.UUID
+	Kind        string
+}
+
+func (q *Queries) ClearDefaultTemplate(ctx context.Context, arg ClearDefaultTemplateParams) error {
+	_, err := q.db.Exec(ctx, clearDefaultTemplate, arg.WorkspaceID, arg.Kind)
 	return err
 }
 
@@ -114,7 +119,7 @@ func (q *Queries) CreateBrandKit(ctx context.Context, arg CreateBrandKitParams) 
 }
 
 const createTemplate = `-- name: CreateTemplate :one
-INSERT INTO templates (workspace_id, name, tags, brand_kit_id) VALUES ($1, $2, $3, $4) RETURNING id, workspace_id, name, tags, brand_kit_id, cover_key, is_default, archived, created_at
+INSERT INTO templates (workspace_id, name, tags, brand_kit_id, kind) VALUES ($1, $2, $3, $4, $5) RETURNING id, workspace_id, name, tags, brand_kit_id, cover_key, is_default, archived, created_at, kind
 `
 
 type CreateTemplateParams struct {
@@ -122,6 +127,7 @@ type CreateTemplateParams struct {
 	Name        string
 	Tags        []string
 	BrandKitID  *uuid.UUID
+	Kind        string
 }
 
 func (q *Queries) CreateTemplate(ctx context.Context, arg CreateTemplateParams) (Template, error) {
@@ -130,6 +136,7 @@ func (q *Queries) CreateTemplate(ctx context.Context, arg CreateTemplateParams) 
 		arg.Name,
 		arg.Tags,
 		arg.BrandKitID,
+		arg.Kind,
 	)
 	var i Template
 	err := row.Scan(
@@ -142,6 +149,7 @@ func (q *Queries) CreateTemplate(ctx context.Context, arg CreateTemplateParams) 
 		&i.IsDefault,
 		&i.Archived,
 		&i.CreatedAt,
+		&i.Kind,
 	)
 	return i, err
 }
@@ -186,11 +194,16 @@ func (q *Queries) CurrentTemplateVersion(ctx context.Context, templateID uuid.UU
 }
 
 const defaultTemplate = `-- name: DefaultTemplate :one
-SELECT id, workspace_id, name, tags, brand_kit_id, cover_key, is_default, archived, created_at FROM templates WHERE workspace_id = $1 AND is_default
+SELECT id, workspace_id, name, tags, brand_kit_id, cover_key, is_default, archived, created_at, kind FROM templates WHERE workspace_id = $1 AND kind = $2 AND is_default
 `
 
-func (q *Queries) DefaultTemplate(ctx context.Context, workspaceID uuid.UUID) (Template, error) {
-	row := q.db.QueryRow(ctx, defaultTemplate, workspaceID)
+type DefaultTemplateParams struct {
+	WorkspaceID uuid.UUID
+	Kind        string
+}
+
+func (q *Queries) DefaultTemplate(ctx context.Context, arg DefaultTemplateParams) (Template, error) {
+	row := q.db.QueryRow(ctx, defaultTemplate, arg.WorkspaceID, arg.Kind)
 	var i Template
 	err := row.Scan(
 		&i.ID,
@@ -202,18 +215,24 @@ func (q *Queries) DefaultTemplate(ctx context.Context, workspaceID uuid.UUID) (T
 		&i.IsDefault,
 		&i.Archived,
 		&i.CreatedAt,
+		&i.Kind,
 	)
 	return i, err
 }
 
 const ensureDefaultTemplate = `-- name: EnsureDefaultTemplate :exec
-INSERT INTO templates (workspace_id, name, is_default) VALUES ($1, 'Mặc định', true)
-ON CONFLICT (workspace_id) WHERE is_default DO NOTHING
+INSERT INTO templates (workspace_id, name, is_default, kind) VALUES ($1, 'Mặc định', true, $2)
+ON CONFLICT (workspace_id, kind) WHERE is_default DO NOTHING
 `
 
+type EnsureDefaultTemplateParams struct {
+	WorkspaceID uuid.UUID
+	Kind        string
+}
+
 // Workspaces created after the template migration get their default template on first use.
-func (q *Queries) EnsureDefaultTemplate(ctx context.Context, workspaceID uuid.UUID) error {
-	_, err := q.db.Exec(ctx, ensureDefaultTemplate, workspaceID)
+func (q *Queries) EnsureDefaultTemplate(ctx context.Context, arg EnsureDefaultTemplateParams) error {
+	_, err := q.db.Exec(ctx, ensureDefaultTemplate, arg.WorkspaceID, arg.Kind)
 	return err
 }
 
@@ -282,7 +301,7 @@ func (q *Queries) GetSettings(ctx context.Context, workspaceID uuid.UUID) (Works
 }
 
 const getTemplate = `-- name: GetTemplate :one
-SELECT id, workspace_id, name, tags, brand_kit_id, cover_key, is_default, archived, created_at FROM templates WHERE id = $1 AND workspace_id = $2
+SELECT id, workspace_id, name, tags, brand_kit_id, cover_key, is_default, archived, created_at, kind FROM templates WHERE id = $1 AND workspace_id = $2
 `
 
 type GetTemplateParams struct {
@@ -303,6 +322,7 @@ func (q *Queries) GetTemplate(ctx context.Context, arg GetTemplateParams) (Templ
 		&i.IsDefault,
 		&i.Archived,
 		&i.CreatedAt,
+		&i.Kind,
 	)
 	return i, err
 }
@@ -456,15 +476,15 @@ func (q *Queries) ListTemplateVersions(ctx context.Context, templateID uuid.UUID
 }
 
 const listTemplates = `-- name: ListTemplates :many
-SELECT t.id, t.workspace_id, t.name, t.tags, t.brand_kit_id, t.cover_key, t.is_default, t.archived, t.created_at,
+SELECT t.id, t.workspace_id, t.name, t.tags, t.brand_kit_id, t.cover_key, t.is_default, t.archived, t.created_at, t.kind,
        coalesce((SELECT max(version) FROM template_versions v WHERE v.template_id = t.id), 0)::int AS version,
        (SELECT count(*) FROM products p WHERE p.workspace_id = t.workspace_id
-          AND (p.template_id = t.id OR (p.template_id IS NULL AND t.is_default)))::int AS products,
+          AND (p.template_id = t.id OR (p.template_id IS NULL AND t.is_default AND t.kind = 'product')))::int AS products,
        (SELECT count(*) FROM banners b WHERE b.workspace_id = t.workspace_id
-          AND (b.template_id = t.id OR (b.template_id IS NULL AND t.is_default)))::int AS banners
+          AND (b.template_id = t.id OR (b.template_id IS NULL AND t.is_default AND t.kind = 'banner')))::int AS banners
 FROM templates t
 WHERE t.workspace_id = $1
-ORDER BY t.archived, t.is_default DESC, t.name
+ORDER BY t.kind DESC, t.archived, t.is_default DESC, t.name
 `
 
 type ListTemplatesRow struct {
@@ -477,6 +497,7 @@ type ListTemplatesRow struct {
 	IsDefault   bool
 	Archived    bool
 	CreatedAt   time.Time
+	Kind        string
 	Version     int32
 	Products    int32
 	Banners     int32
@@ -502,6 +523,7 @@ func (q *Queries) ListTemplates(ctx context.Context, workspaceID uuid.UUID) ([]L
 			&i.IsDefault,
 			&i.Archived,
 			&i.CreatedAt,
+			&i.Kind,
 			&i.Version,
 			&i.Products,
 			&i.Banners,
@@ -601,7 +623,7 @@ func (q *Queries) TemplatesOfBrandKit(ctx context.Context, brandKitID *uuid.UUID
 
 const updateTemplateMeta = `-- name: UpdateTemplateMeta :one
 UPDATE templates SET name = $3, tags = $4, brand_kit_id = $5, archived = $6
-WHERE id = $1 AND workspace_id = $2 RETURNING id, workspace_id, name, tags, brand_kit_id, cover_key, is_default, archived, created_at
+WHERE id = $1 AND workspace_id = $2 RETURNING id, workspace_id, name, tags, brand_kit_id, cover_key, is_default, archived, created_at, kind
 `
 
 type UpdateTemplateMetaParams struct {
@@ -633,6 +655,7 @@ func (q *Queries) UpdateTemplateMeta(ctx context.Context, arg UpdateTemplateMeta
 		&i.IsDefault,
 		&i.Archived,
 		&i.CreatedAt,
+		&i.Kind,
 	)
 	return i, err
 }

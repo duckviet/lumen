@@ -11,6 +11,6 @@ export interface CreateAccountRequest {
   email: string;
   displayName: string;
   role: Role;
-  /** @minLength 12 */
+  /** @minLength 8 */
   password: string;
 }

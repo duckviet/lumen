@@ -4,6 +4,7 @@ import { SparkleIcon } from "@phosphor-icons/react";
 import { useAnalyzeStyle, useGetStyleOptions } from "@/shared/api/generated/api";
 import type { Style, StyleAnalysis, StyleGroup, StyleOption, Template } from "@/shared/api/generated/model";
 import { Alert, Button, Field, TextArea, errorMessage } from "@/shared/ui/ui";
+import { LightPreview } from "./light-preview";
 
 export const DEFAULT_STYLE: Style = { background: "dark_slate", light: "upper_right", warmth: 0, intensity: 0, mood: "editorial", composition: "", colors: [], accessories: ["kumquat"] };
 
@@ -35,13 +36,20 @@ export function StyleTab({ draft, canEdit, onChange, onAnalyzed }: {
       {draft.brandCustom && <p className="rounded-lg border border-line bg-surface px-4 py-3 text-sm">Đoạn phong cách thương hiệu đang được sửa tay ở tab Nâng cao, nên brand kit không viết lại nó. Setting bên dưới vẫn được thêm vào prompt.</p>}
       {catalog.data?.groups.map((g) => (
         <Group key={g.id} group={g} style={style} canEdit={canEdit} options={options.filter((o) => o.group === g.id)} onChange={set}>
-          {g.id === "light" && (["warmth", "intensity"] as const).map((k) => (
-            <label key={k} className="grid max-w-md gap-1.5 text-sm">
-              <span className="flex justify-between"><span className="font-medium">{k === "warmth" ? "Nhiệt độ màu" : "Độ gắt của ánh sáng"}</span><span className="text-muted">{SCALES[k][style[k] + 2]}</span></span>
-              <input type="range" min={-2} max={2} step={1} value={style[k]} disabled={!canEdit} className="accent-[var(--accent)]"
-                onChange={(e) => set({ [k]: Number(e.target.value) })} />
-            </label>
-          ))}
+          {g.id === "light" && (
+            <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,280px)] sm:items-start">
+              <div className="grid gap-4">
+                {(["warmth", "intensity"] as const).map((k) => (
+                  <label key={k} className="grid gap-1.5 text-sm">
+                    <span className="flex justify-between"><span className="font-medium">{k === "warmth" ? "Nhiệt độ màu" : "Độ gắt của ánh sáng"}</span><span className="text-muted">{SCALES[k][style[k] + 2]}</span></span>
+                    <input type="range" min={-2} max={2} step={1} value={style[k]} disabled={!canEdit} className="accent-[var(--accent)]"
+                      onChange={(e) => set({ [k]: Number(e.target.value) })} />
+                  </label>
+                ))}
+              </div>
+              <LightPreview light={style.light} warmth={style.warmth} intensity={style.intensity} />
+            </div>
+          )}
         </Group>
       ))}
     </div>

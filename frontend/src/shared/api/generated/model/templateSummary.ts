@@ -5,6 +5,7 @@
  * Brand image generation (products, banners, review, export).
  * OpenAPI spec version: 0.1.0
  */
+import type { TemplateKind } from "./templateKind";
 
 export interface TemplateSummary {
   id: string;
@@ -16,6 +17,7 @@ export interface TemplateSummary {
   archived: boolean;
   coverUrl: string;
   version: number;
+  kind: TemplateKind;
   /** Products using it */
   products: number;
   /** Banners using it */

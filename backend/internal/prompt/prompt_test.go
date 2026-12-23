@@ -94,3 +94,16 @@ func TestStylePromptAndResolve(t *testing.T) {
 		t.Fatal("unknown font must be rejected")
 	}
 }
+
+// A poster template draws its own lettering: an empty noText must leave no ban on text.
+func TestBannerPromptPosterAllowsText(t *testing.T) {
+	tpl := Template{Brand: "POSTER", Negative: "NEG", Layouts: []Layout{{Name: "poster", Width: 1200, Height: 1600, Prompt: "LAYOUT"}}}
+	got, err := tpl.BannerPrompt("poster", "", []Product{{Name: "Ảnh"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "POSTER\n\nLAYOUT\n\nUse the subject from the reference photos. Keep the Ảnh EXACTLY as in the input photo.\n\nAvoid: NEG."
+	if got != want {
+		t.Fatalf("got %q", got)
+	}
+}

@@ -158,6 +158,7 @@ type Template struct {
 	IsDefault   bool
 	Archived    bool
 	CreatedAt   time.Time
+	Kind        string
 }
 
 type TemplateVersion struct {

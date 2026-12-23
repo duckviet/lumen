@@ -8,6 +8,6 @@
 
 export interface ChangePasswordRequest {
   currentPassword: string;
-  /** @minLength 12 */
+  /** @minLength 8 */
   newPassword: string;
 }

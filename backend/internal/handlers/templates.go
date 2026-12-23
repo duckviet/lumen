@@ -22,6 +22,7 @@ import (
 type TemplateVersion struct {
 	ID         string          `json:"id"`
 	Name       string          `json:"name"`
+	Kind       string          `json:"kind"`
 	Tags       []string        `json:"tags"`
 	BrandKitID *string         `json:"brandKitId"`
 	IsDefault  bool            `json:"isDefault"`
@@ -36,6 +37,7 @@ type TemplateVersion struct {
 type TemplateSummary struct {
 	ID         string   `json:"id"`
 	Name       string   `json:"name"`
+	Kind       string   `json:"kind"`
 	Tags       []string `json:"tags"`
 	BrandKitID *string  `json:"brandKitId"`
 	IsDefault  bool     `json:"isDefault"`
@@ -62,14 +64,14 @@ func idString(id *uuid.UUID) *string {
 	return &s
 }
 
-// loadTemplateRow is the template named by :id, or the workspace default on the /template routes. Answers 404 itself.
+// loadTemplateRow is the template named by :id, or the product default on the /template routes. Answers 404 itself.
 func (a *API) loadTemplateRow(c *gin.Context) (repository.Template, bool) {
 	ctx, ws := c.Request.Context(), current(c).WorkspaceID
 	raw := c.Param("id")
 	var id uuid.UUID
 	var err error
 	if raw == "" {
-		id, err = imagegen.DefaultTemplateID(ctx, a.Q, ws)
+		id, err = imagegen.DefaultTemplateID(ctx, a.Q, ws, imagegen.KindProduct)
 		if err != nil {
 			internal(c, err)
 			return repository.Template{}, false
@@ -104,7 +106,7 @@ func (a *API) rawBody(ctx context.Context, id uuid.UUID) (prompt.Template, int32
 }
 
 func (a *API) templateMeta(t repository.Template) TemplateVersion {
-	out := TemplateVersion{ID: t.ID.String(), Name: t.Name, Tags: t.Tags, BrandKitID: idString(t.BrandKitID), IsDefault: t.IsDefault, Archived: t.Archived}
+	out := TemplateVersion{ID: t.ID.String(), Name: t.Name, Kind: t.Kind, Tags: t.Tags, BrandKitID: idString(t.BrandKitID), IsDefault: t.IsDefault, Archived: t.Archived}
 	if t.CoverKey != "" {
 		out.CoverURL = a.publicURL(t.CoverKey)
 	}
@@ -142,9 +144,11 @@ func (a *API) GetTemplate(c *gin.Context) {
 
 func (a *API) ListTemplates(c *gin.Context) {
 	ctx, ws := c.Request.Context(), current(c).WorkspaceID
-	if _, err := imagegen.DefaultTemplateID(ctx, a.Q, ws); err != nil {
-		internal(c, err)
-		return
+	for _, kind := range []string{imagegen.KindProduct, imagegen.KindBanner} {
+		if _, err := imagegen.DefaultTemplateID(ctx, a.Q, ws, kind); err != nil {
+			internal(c, err)
+			return
+		}
 	}
 	rows, err := a.Q.ListTemplates(ctx, ws)
 	if err != nil {
@@ -154,7 +158,7 @@ func (a *API) ListTemplates(c *gin.Context) {
 	out := make([]TemplateSummary, len(rows))
 	for i, r := range rows {
 		out[i] = TemplateSummary{
-			ID: r.ID.String(), Name: r.Name, Tags: r.Tags, BrandKitID: idString(r.BrandKitID), IsDefault: r.IsDefault, Archived: r.Archived,
+			ID: r.ID.String(), Name: r.Name, Kind: r.Kind, Tags: r.Tags, BrandKitID: idString(r.BrandKitID), IsDefault: r.IsDefault, Archived: r.Archived,
 			Version: r.Version, Products: r.Products, Banners: r.Banners, CreatedAt: iso(r.CreatedAt),
 		}
 		if r.CoverKey != "" {
@@ -211,6 +215,7 @@ func (a *API) cleanTemplateMeta(c *gin.Context, in *templateMetaInput) (*uuid.UU
 func (a *API) CreateTemplate(c *gin.Context) {
 	var in struct {
 		templateMetaInput
+		Kind   string           `json:"kind"`
 		FromID *string          `json:"fromId"`
 		Body   *prompt.Template `json:"body"`
 		Note   string           `json:"note"`
@@ -239,6 +244,7 @@ func (a *API) CreateTemplate(c *gin.Context) {
 		if in.BrandKitID == nil {
 			in.BrandKitID = idString(from.BrandKitID)
 		}
+		in.Kind = from.Kind // a copy is always the same kind
 		if note == "" {
 			note = "Nhân bản từ " + from.Name
 		}
@@ -246,6 +252,15 @@ func (a *API) CreateTemplate(c *gin.Context) {
 		body = prompt.Default()
 		s := prompt.DefaultStyle()
 		body.Style, body.Brand = &s, ""
+		if in.Kind == imagegen.KindBanner { // a new template starts with only its own kind's part
+			body.Scenes = []prompt.Scene{}
+		} else {
+			body.Layouts = []prompt.Layout{}
+		}
+	}
+	if in.Kind != imagegen.KindProduct && in.Kind != imagegen.KindBanner {
+		fail(c, http.StatusBadRequest, "invalid_input", "Chọn loại template: ảnh sản phẩm hoặc banner")
+		return
 	}
 	kit, ok := a.cleanTemplateMeta(c, &in.templateMetaInput)
 	if !ok {
@@ -260,7 +275,7 @@ func (a *API) CreateTemplate(c *gin.Context) {
 		internal(c, err)
 		return
 	}
-	t, err := a.Q.CreateTemplate(ctx, repository.CreateTemplateParams{WorkspaceID: acc.WorkspaceID, Name: in.Name, Tags: in.Tags, BrandKitID: kit})
+	t, err := a.Q.CreateTemplate(ctx, repository.CreateTemplateParams{WorkspaceID: acc.WorkspaceID, Name: in.Name, Tags: in.Tags, BrandKitID: kit, Kind: in.Kind})
 	if err != nil {
 		internal(c, err)
 		return
@@ -315,7 +330,7 @@ func (a *API) SetDefaultTemplate(c *gin.Context) {
 		return
 	}
 	ctx := c.Request.Context()
-	if err := a.Q.ClearDefaultTemplate(ctx, t.WorkspaceID); err != nil {
+	if err := a.Q.ClearDefaultTemplate(ctx, repository.ClearDefaultTemplateParams{WorkspaceID: t.WorkspaceID, Kind: t.Kind}); err != nil {
 		internal(c, err)
 		return
 	}
@@ -505,10 +520,10 @@ func cmpOr(a, b string) string {
 	return b
 }
 
-// templateOf resolves the template a product or banner uses (own or the default); it answers errors itself.
-func (a *API) templateOf(c *gin.Context, own *uuid.UUID) (imagegen.Resolved, bool) {
+// templateOf resolves the template a product or banner uses (own or the default of kind); it answers errors itself.
+func (a *API) templateOf(c *gin.Context, kind string, own *uuid.UUID) (imagegen.Resolved, bool) {
 	ctx, ws := c.Request.Context(), current(c).WorkspaceID
-	id, err := imagegen.TemplateIDOf(ctx, a.Q, ws, own)
+	id, err := imagegen.TemplateIDOf(ctx, a.Q, ws, kind, own)
 	if err != nil {
 		internal(c, err)
 		return imagegen.Resolved{}, false
@@ -521,8 +536,8 @@ func (a *API) templateOf(c *gin.Context, own *uuid.UUID) (imagegen.Resolved, boo
 	return r, true
 }
 
-// parseTemplateID checks a product's or banner's chosen template: "" or null = the default. Answers 400 itself.
-func (a *API) parseTemplateID(c *gin.Context, raw *string) (*uuid.UUID, bool) {
+// parseTemplateID checks a product's or banner's chosen template of kind: "" or null = the default. Answers 400 itself.
+func (a *API) parseTemplateID(c *gin.Context, kind string, raw *string) (*uuid.UUID, bool) {
 	if raw == nil || *raw == "" {
 		return nil, true
 	}
@@ -530,7 +545,7 @@ func (a *API) parseTemplateID(c *gin.Context, raw *string) (*uuid.UUID, bool) {
 	if err == nil {
 		var t repository.Template
 		t, err = a.Q.GetTemplate(c.Request.Context(), repository.GetTemplateParams{ID: id, WorkspaceID: current(c).WorkspaceID})
-		if err == nil && !t.Archived {
+		if err == nil && !t.Archived && t.Kind == kind {
 			return &id, true
 		}
 		if err != nil && !notFound(err) {
@@ -538,6 +553,6 @@ func (a *API) parseTemplateID(c *gin.Context, raw *string) (*uuid.UUID, bool) {
 			return nil, false
 		}
 	}
-	fail(c, http.StatusBadRequest, "unknown_template", "Template không tồn tại hoặc đã lưu trữ")
+	fail(c, http.StatusBadRequest, "unknown_template", "Template không tồn tại, đã lưu trữ hoặc không đúng loại")
 	return nil, false
 }

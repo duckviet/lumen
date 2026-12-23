@@ -95,7 +95,11 @@ func (r *Report) add(format string, a ...any) { r.Lines = append(r.Lines, fmt.Sp
 func Import(ctx context.Context, q *repository.Queries, st *media.Storage, ws uuid.UUID, dir string, maxBytes int64) (Report, error) {
 	var rep Report
 	tpl := prompt.Default()
-	tid, err := imagegen.DefaultTemplateID(ctx, q, ws)
+	tid, err := imagegen.DefaultTemplateID(ctx, q, ws, imagegen.KindProduct)
+	if err != nil {
+		return rep, err
+	}
+	bannerTid, err := imagegen.DefaultTemplateID(ctx, q, ws, imagegen.KindBanner)
 	if err != nil {
 		return rep, err
 	}
@@ -117,8 +121,10 @@ func Import(ctx context.Context, q *repository.Queries, st *media.Storage, ws uu
 			return rep, fmt.Errorf("legacy template.json: %w", err)
 		}
 		body, _ := json.Marshal(tpl)
-		if _, err := q.AppendTemplateVersion(ctx, repository.AppendTemplateVersionParams{WorkspaceID: ws, TemplateID: tid, Body: body, Note: "Import từ CLI cũ"}); err != nil {
-			return rep, err
+		for _, id := range []uuid.UUID{tid, bannerTid} { // the legacy template held both scenes and layouts
+			if _, err := q.AppendTemplateVersion(ctx, repository.AppendTemplateVersionParams{WorkspaceID: ws, TemplateID: id, Body: body, Note: "Import từ CLI cũ"}); err != nil {
+				return rep, err
+			}
 		}
 		rep.add("template: đã import thành version 1")
 	}

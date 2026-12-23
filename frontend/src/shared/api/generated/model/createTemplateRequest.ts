@@ -6,9 +6,12 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { Template } from "./template";
+import type { TemplateKind } from "./templateKind";
 import type { TemplateMetaInput } from "./templateMetaInput";
 
 export type CreateTemplateRequest = TemplateMetaInput & {
+  kind?: TemplateKind;
+  /** The copy keeps the source's kind */
   fromId?: string;
   body?: Template;
   note?: string;

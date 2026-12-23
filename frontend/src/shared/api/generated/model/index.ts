@@ -76,6 +76,7 @@ export * from "./suggestion";
 export * from "./template";
 export * from "./templateChecklists";
 export * from "./templateFinish";
+export * from "./templateKind";
 export * from "./templateMetaInput";
 export * from "./templateSummary";
 export * from "./templateVersion";
